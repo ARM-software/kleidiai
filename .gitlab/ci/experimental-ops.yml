@@ -208,6 +208,7 @@ build-experimental-ops-clang-linux-aarch64:
     EXPERIMENTAL_OPS_C_COMPILER: clang
     EXPERIMENTAL_OPS_CXX_COMPILER: clang++
     EXPERIMENTAL_OPS_TOOLCHAIN_FILE: experimental/ops/toolchains/native/native-linux-aarch64-gnu.cmake
+    EXPERIMENTAL_OPS_CMAKE_EXTRA: "-DKLEIDIAI_OPS_ENABLE_VICIOUS_ALLOCATION=ON"
 
 build-experimental-ops-clang-asan-linux-aarch64:
   extends:
@@ -228,6 +229,7 @@ build-experimental-ops-gcc-linux-aarch64:
     EXPERIMENTAL_OPS_C_COMPILER: gcc
     EXPERIMENTAL_OPS_CXX_COMPILER: g++
     EXPERIMENTAL_OPS_TOOLCHAIN_FILE: experimental/ops/toolchains/native/native-linux-aarch64-gnu.cmake
+    EXPERIMENTAL_OPS_CMAKE_EXTRA: "-DKLEIDIAI_OPS_ENABLE_VICIOUS_ALLOCATION=ON"
 
 build-experimental-ops-clang-macos:
   extends:

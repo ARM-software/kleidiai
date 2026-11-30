@@ -8,13 +8,25 @@
 #include <malloc.h>
 #endif
 
-//#define VICIOUS_PAGE_SIZE 4096
-
 #include <stdio.h>
 #include <stdlib.h>
 
-#if defined(VICIOUS_PAGE_SIZE) && !defined(_WIN32)
+#ifdef ENABLE_VICIOUS_PAGE_ALLOCATION
 #include <sys/mman.h>
+#include <unistd.h>
+
+static size_t get_page_size() {
+  static const size_t page_size = [](){
+    const long ps = sysconf(_SC_PAGE_SIZE);
+    if (ps <= 0) {
+      fprintf(stderr, "Unable to determine page size\n");
+      exit(EXIT_FAILURE);
+    }
+    return static_cast<size_t>(ps);
+  }();
+
+  return page_size;
+}
 #endif
 
 #include "utils.hpp"
@@ -28,23 +40,24 @@ void *allocate_aligned_memory(size_t alignment, size_t size) {
 
     void *r=aligned_alloc(alignment, real_size);
 #else
-#ifdef VICIOUS_PAGE_SIZE
+#ifdef ENABLE_VICIOUS_PAGE_ALLOCATION
     // "Vicious" allocaton policy - round the provided size up to the next page, and provide a pointer offset such
     // that overreading or overwriting will stray into invalid memory.
 
-    size_t aligned_size = ((size + VICIOUS_PAGE_SIZE-1) / VICIOUS_PAGE_SIZE) * VICIOUS_PAGE_SIZE;
+    const size_t page_size = get_page_size();
+    const size_t aligned_size = ((size + page_size-1) / page_size) * page_size;
     // Track allocations - we need to provide our own addresses to make sure there are gaps.
     static size_t base_offset=0;
 
     void *aligned_ptr = mmap((void *)(0xf00000000000 + base_offset), aligned_size, PROT_READ | PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0);
     void *r;
 
-    base_offset += (aligned_size + VICIOUS_PAGE_SIZE);
+    base_offset += (aligned_size + page_size);
 
-    size_t offset = size % VICIOUS_PAGE_SIZE;
+    const size_t offset = size % page_size;
 
     if (offset) {
-        r = static_cast<unsigned char *>(aligned_ptr) + (VICIOUS_PAGE_SIZE - offset);
+        r = static_cast<unsigned char *>(aligned_ptr) + (page_size - offset);
         printf("Allocating %zu bytes, offset=%zu, pointer=%p\n", size, offset, r);
     } else {
         r = aligned_ptr;
@@ -52,7 +65,7 @@ void *allocate_aligned_memory(size_t alignment, size_t size) {
     }
 #else
     void *r=memalign(alignment, size);
-#endif // VICIOUS_PAGE_SIZE
+#endif // ENABLE_VICIOUS_PAGE_ALLOCATION
 #endif // _WIN32 / __APPLE__
 
     if (r == nullptr) {
@@ -66,7 +79,7 @@ void *allocate_aligned_memory(size_t alignment, size_t size) {
 void free_aligned_memory(void *ptr) {
 #if defined(_WIN32)
     _aligned_free(ptr);
-#elif defined(VICIOUS_PAGE_SIZE)
+#elif defined(ENABLE_VICIOUS_PAGE_ALLOCATION)
     // Leak for now - would need a table to do this properly.
 #else
     free(ptr);

@@ -70,6 +70,7 @@ option(KLEIDIAI_OPS_ENABLE_BARE_METAL "Enable bare-metal mode" OFF)
 option(KLEIDIAI_OPS_ENABLE_ANDROID "Enable Android build" OFF)
 option(KLEIDIAI_OPS_ENABLE_BUILD_BENCHMARK "Enable build of 'gemm' benchmarking executable" ${PROJECT_IS_TOP_LEVEL})
 option(KLEIDIAI_OPS_ENABLE_CYCLE_PROFILING "Enable cycle based profiling on the 'new' kernels; reports stats per-thread if threading support is enabled." OFF)
+option(KLEIDIAI_OPS_ENABLE_VICIOUS_ALLOCATION "Enable vicious page allocation" OFF)
 
 # Benchmarking-specific configuration flags
 option(KLEIDIAI_OPS_ENABLE_THREADS "Enable for threading support (not allowed for bare-metal)" ${_KLEIDIAI_OPS_ENABLE_THREADS_DEFAULT})

@@ -70,6 +70,10 @@ set_target_properties(
                CXX_STANDARD_REQUIRED ON
                CXX_EXTENSIONS OFF)
 
+if(KLEIDIAI_OPS_ENABLE_VICIOUS_ALLOCATION)
+  target_compile_definitions(gemm PRIVATE ENABLE_VICIOUS_PAGE_ALLOCATION)
+endif()
+
 # Suppress warnings
 include(CheckCXXCompilerFlag)
 check_cxx_compiler_flag(-Wno-psabi HAS_WNO_PSABI)
