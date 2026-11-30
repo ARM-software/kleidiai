@@ -844,7 +844,7 @@ void MatMulTb::compute_acc_bias_n_qdata_minus_lhs_qzp_mul_rhs_t_qdata_row_sum(Rn
         return;
     }
 
-    KAI_TEST_ASSERT(get_tensor(MatMulSlot::RHS_LUT_DATA).data().empty());
+    KAI_TEST_ASSERT(!is_tensor_required(MatMulSlot::RHS_LUT_DATA));
 
     quantize_bias(rng, true);
     quantize_lhs(true);
@@ -1008,7 +1008,7 @@ void MatMulTb::compute_rhs_t_qdata_sign_sum(bool required) {
         return;
     }
 
-    KAI_TEST_ASSERT(get_tensor(MatMulSlot::RHS_LUT_DATA).data().empty());
+    KAI_TEST_ASSERT(!is_tensor_required(MatMulSlot::RHS_LUT_DATA));
 
     compute_rhs_t_qdata_sign(true);
 
@@ -1067,7 +1067,7 @@ void MatMulTb::compute_rhs_t_qdata_sign_sum_scaled(bool required) {
         return;
     }
 
-    KAI_TEST_ASSERT(get_tensor(MatMulSlot::RHS_LUT_DATA).data().empty());
+    KAI_TEST_ASSERT(!is_tensor_required(MatMulSlot::RHS_LUT_DATA));
 
     compute_rhs_t_qdata_sign(true);
     quantize_rhs_t(true);
