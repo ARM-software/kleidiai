@@ -32,11 +32,9 @@
 #include "test/nextgen/operators/matmul/matmul/matmul_interface.hpp"
 #include "test/nextgen/operators/matmul/matmul/matmul_ukerapi_wrapper.hpp"
 #include "test/nextgen/operators/matmul/matmul_slots.hpp"
-#include "test/nextgen/quantization/matmul_quantizations.hpp"
+#include "test/nextgen/quantization/quantizations.hpp"
 
 namespace kai::test {
-
-using namespace kai::test::matmul;
 
 MatMulKernelPtr create_matmul_clamp_f32_qai8dxp1x8_qsi8cxp4x8_1x4_neon_dotprod() {
     const MatMulDqInterface kernel_interface{
@@ -97,7 +95,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot() {
         format::qsi8cxp<8, 4>(),                                   // rhs format
         format::plain<DataType::FP32>(),                           // dst format
         DataType::FP32,                                            // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),           // clamp config
+        ClampConfig::optional(DataType::FP32),                     // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                 // bias stage
 }
 
@@ -110,7 +108,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp1x4_qsi8cxp32x4_1x32_sve_dot() {
         format::qsi8cxp<32, 4>(),                                    // rhs format
         format::plain<DataType::FP32>(),                             // dst format
         DataType::FP32,                                              // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),             // clamp config
+        ClampConfig::optional(DataType::FP32),                       // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                   // bias stage
 }
 
@@ -123,7 +121,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot() {
         format::qsi8cxp<8, 8>(),                                   // rhs format
         format::plain<DataType::FP32>(),                           // dst format
         DataType::FP32,                                            // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),           // clamp config
+        ClampConfig::optional(DataType::FP32),                     // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                 // bias stage
 }
 
@@ -159,7 +157,7 @@ MatMulKernelPtr create_matmul_clamp_f16_f16_f16p4vsx2bf16_1x32vs_sme2_dot() {
         format::x16pbx16<DataType::FP16, sme::VS<4>, 2>(),         // rhs format
         format::plain<DataType::FP16>(),                           // dst format
         DataType::FP32,                                            // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),           // clamp config
+        ClampConfig::optional(DataType::FP32),                     // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                 // bias stage
 }
 
@@ -172,7 +170,7 @@ MatMulKernelPtr create_matmul_clamp_f16_f16p4vsx2_f16p4vsx2bf16_8vsx8vs_sme2_mop
         format::x16pbx16<DataType::FP16, sme::VS<4>, 2>(),                 // rhs format
         format::plain<DataType::FP16>(),                                   // dst format
         DataType::FP32,                                                    // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                   // clamp config
+        ClampConfig::optional(DataType::FP32),                             // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                         // bias stage
 }
 
@@ -185,7 +183,7 @@ MatMulKernelPtr create_matmul_clamp_f32_f16p4vsx2_qai4c32p16vsx4s1s0sf16_4vsx16v
         format::sme::qai4c32p16vsx4s1s0sf16(),                                       // rhs format
         format::plain<DataType::FP32>(),                                             // dst_format
         DataType::FP32,                                                              // acc_dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                             // clamp_config
+        ClampConfig::optional(DataType::FP32),                                       // clamp_config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                    // bias_delivery_stage
         MatMulUkerOutputStageConfig{},                                               // output_stage_config
         kai_matmul_uker_config{{qai4c32k256_format_config.block_length}});           // uker_config
@@ -200,7 +198,7 @@ MatMulKernelPtr create_matmul_clamp_f32_f16p4vsx2_qsi4c32p16vsx4s4s0sf16_4vsx16v
         format::qsi4c32ps4s0sf16<sme::VS<16>, 8>(),                                 // rhs format
         format::plain<DataType::FP32>(),                                            // dst format
         DataType::FP32,                                                             // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                            // clamp config
+        ClampConfig::optional(DataType::FP32),                                      // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                   // bias delivery stage
         MatMulUkerOutputStageConfig{},                                              // output stage config
         kai_matmul_uker_config{{32}});                                              // uker config
@@ -215,10 +213,26 @@ MatMulKernelPtr create_matmul_clamp_f32_qsi8d32p1x4_qai4c32p16vsx4s1s0sf16_1x16v
         format::sme::qai4c32p16vsx4s1s0sf16(),                                      // rhs format
         format::plain<DataType::FP32>(),                                            // dst_format
         DataType::FP32,                                                             // acc_dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                            // clamp_config
+        ClampConfig::optional(DataType::FP32),                                      // clamp_config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                   // bias_delivery_stage
         MatMulUkerOutputStageConfig{},                                              // output_stage_config
         kai_matmul_uker_config{{qai4c32k256_format_config.block_length}});          // uker_config
+}
+
+MatMulKernelPtr create_matmul_clamp_f32_qsi8d32p1x8sf16_qau4c32p8x8s16s0sf16_1x8_sve_dot() {
+    return std::make_unique<MatMulUkerApiWrapper>(
+        "matmul_clamp_f32_qsi8d32p1x8sf16_qau4c32p8x8s16s0sf16_1x8_sve_dot",      // name
+        kai_matmul_clamp_f32_qsi8d32p1x8sf16_qau4c32p8x8s16s0sf16_1x8_sve_dot(),  // api
+        MatMulSlot::LHS_PACKED,                                                   // lhs_input_slot
+        format::qsi8d32p1x4sf16(),                                                // lhs format
+        format::qax4c32p8x8s16s0sf16(),                                           // rhs format
+        format::plain<DataType::FP32>(),                                          // dst_format
+        DataType::FP32,                                                           // acc_dtype
+        ClampConfig::optional(DataType::FP32),                                    // clamp_config
+        MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                 // bias_delivery_stage
+        MatMulUkerOutputStageConfig{},                                            // output_stage_config
+        kai_matmul_uker_config{{qai4c32k256_format_config.block_length}}          // uker_config
+    );
 }
 
 MatMulKernelPtr create_matmul_clamp_f32_qai8dxp4x8sf32_qsi8cxp4vsx8sf32bf32_16x4vs_sve_i8mm() {
@@ -232,7 +246,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp4x8sf32_qsi8cxp4vsx8sf32bf32_16x4
         format::qsi8cxp<sve::VS<4>, 8>(),                                            // rhs format
         format::plain<DataType::FP32>(),                                             // dst format
         DataType::I32,                                                               // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                             // clamp config
+        ClampConfig::optional(DataType::FP32),                                       // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                    // bias stage
         output_stage_config);                                                        // output stage
 }
@@ -369,7 +383,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp1x8_qsu2cxp4x8sf32bf32_i8p_1x4_ne
         format::qsu2cxp4x8sf32bf32(),                                            // rhs format
         format::plain<DataType::FP32>(),                                         // dst format
         DataType::FP32,                                                          // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                         // clamp config
+        ClampConfig::optional(DataType::FP32),                                   // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                               // bias stage
 }
 
@@ -382,7 +396,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp4x8_qsu2cxp4x8sf32bf32_i8p_4x4_ne
         format::qsu2cxp4x8sf32bf32(),                                            // rhs format
         format::plain<DataType::FP32>(),                                         // dst format
         DataType::FP32,                                                          // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                         // clamp config
+        ClampConfig::optional(DataType::FP32),                                   // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                               // bias stage
 }
 
@@ -397,7 +411,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4c32p8x8s16s0sbf16bf
         format::qsi4c32p8x8s16s0sbf16bf32(),                                               // rhs format
         format::plain<DataType::FP32>(),                                                   // dst format
         DataType::FP32,                                                                    // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                                   // clamp config
+        ClampConfig::optional(DataType::FP32),                                             // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                          // bias stage
         MatMulUkerOutputStageConfig{},                                                     // output stage
         kai_matmul_uker_config{{block_length}});                                           // kernel config
@@ -412,8 +426,21 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32
         format::qsi4cxps16s0sf32bf32<8, 16>(),                                           // rhs format
         format::plain<DataType::FP32>(),                                                 // dst format
         DataType::FP32,                                                                  // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                                 // clamp config
+        ClampConfig::optional(DataType::FP32),                                           // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                                       // bias stage
+}
+
+MatMulKernelPtr create_matmul_clamp_bf16_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm() {
+    return std::make_unique<MatMulUkerApiWrapper>(
+        "matmul_clamp_bf16_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm",      // name
+        kai_matmul_clamp_bf16_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm(),  // kernel
+        MatMulSlot::LHS_PACKED,                                                           // lhs input slot
+        format::qai8dxp<4, 8>(),                                                          // lhs format
+        format::qsi4cxps16s0sf32bf32<8, 16>(),                                            // rhs format
+        format::plain<DataType::BF16>(),                                                  // dst format
+        DataType::FP32,                                                                   // acc dtype
+        ClampConfig::optional(DataType::FP32),                                            // clamp config
+        MatMulUkerApiBiasDeliveryStage::PACK_RHS);                                        // bias stage
 }
 
 MatMulKernelPtr create_matmul_clamp_f32_f32p2vlx1_f32p2vlx1biasf32_sme2_mopa() {
@@ -448,7 +475,7 @@ MatMulKernelPtr create_matmul_clamp_f16_f16_f16p16vsx2bf16_6x16vs_sve2p1_dot() {
         format::x16pbx16<DataType::FP16, sve::VS<16>, 2>(),           // rhs format
         format::plain<DataType::FP16>(),                              // dst format
         DataType::FP32,                                               // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),              // clamp config
+        ClampConfig::optional(DataType::FP32),                        // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                    // bias stage
 }
 
@@ -461,7 +488,7 @@ MatMulKernelPtr create_matmul_clamp_f32_f32p4vsx1_f32p4vsx1b_8vsx8vs_elastic_sme
         format::sme::x32p4vsx1bx32<DataType::FP32>(),                      // rhs format
         format::plain<DataType::FP32>(),                                   // dst format
         DataType::FP32,                                                    // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                   // clamp config
+        ClampConfig::optional(DataType::FP32),                             // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                         // bias stage
 }
 
@@ -474,7 +501,7 @@ MatMulKernelPtr create_matmul_clamp_f32_f32p4vsx1_f32p4vsx1bf32_8vsx8vs_sme2p1_m
         format::sme::x32p4vsx1bx32<DataType::FP32>(),                             // rhs format
         format::plain<DataType::FP32>(),                                          // dst format
         DataType::FP32,                                                           // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                          // clamp config
+        ClampConfig::optional(DataType::FP32),                                    // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                                // bias stage
 }
 
@@ -487,7 +514,7 @@ MatMulKernelPtr create_matmul_i32_u8p4vsx4_u8p4vsx4_i32_i32_8vsx8vs_sme2_mopa() 
         format::x8p<DataType::U8, sme::VS<4>, 4>(),                    // rhs format
         format::plain<DataType::I32>(),                                // dst format
         DataType::I32,                                                 // acc dtype
-        MatMulUkerClampConfig::unsupported(),                          // clamp config
+        ClampConfig::unsupported(),                                    // clamp config
         MatMulUkerApiBiasDeliveryStage::MATMUL);                       // bias stage
 }
 
@@ -504,7 +531,7 @@ MatMulKernelPtr create_matmul_clamp_f32_u8p4vsx4_u8p4vsx4_i32_i32_f32_f32_8vsx8v
         format::x8p<DataType::U8, sme::VS<4>, 4>(),                                  // rhs format
         format::plain<DataType::FP32>(),                                             // dst format
         DataType::I32,                                                               // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                             // clamp config
+        ClampConfig::optional(DataType::FP32),                                       // clamp config
         MatMulUkerApiBiasDeliveryStage::MATMUL,                                      // bias stage
         output_stage_config);                                                        // output stage
 }
@@ -518,7 +545,7 @@ MatMulKernelPtr create_matmul_clamp_f32_f32_f32p4vsx1bf32_1x32vs_sme2_mla() {
         format::sme::x32p4vsx1bx32<DataType::FP32>(),              // rhs format
         format::plain<DataType::FP32>(),                           // dst format
         DataType::FP32,                                            // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),           // clamp config
+        ClampConfig::optional(DataType::FP32),                     // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS);                 // bias stage
 }
 
@@ -540,7 +567,7 @@ MatMulKernelPtr create_matmul_clamp_qai8_qai8_qsi8cxp16x4sf32bi32_1x16_neon_dotp
         format::qsi8cxp16x4sf32bi32(),                                       // rhs format
         format::plain<DataType::I8>(),                                       // dst format
         DataType::I32,                                                       // acc dtype
-        MatMulUkerClampConfig::optional(DataType::I32),                      // clamp config
+        ClampConfig::optional(DataType::I32),                                // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                            // bias stage
         output_stage_config);                                                // output stage
 }
@@ -563,7 +590,7 @@ MatMulKernelPtr create_matmul_clamp_qai8_qai8_qsi8cxp16x4sf32bi32_4x16_neon_dotp
         format::qsi8cxp16x4sf32bi32(),                                       // rhs format
         format::plain<DataType::I8>(),                                       // dst format
         DataType::I32,                                                       // acc dtype
-        MatMulUkerClampConfig::optional(DataType::I32),                      // clamp config
+        ClampConfig::optional(DataType::I32),                                // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                            // bias stage
         output_stage_config);                                                // output stage
 }
@@ -586,7 +613,7 @@ MatMulKernelPtr create_matmul_clamp_qai8_qai8p4vsx4_qsi8cxp4vsx4bi32sf32_8vsx8vs
         format::sme::qsi8cxp4vsx4sf32bi32(),                                        // rhs format
         format::plain<DataType::I8>(),                                              // dst format
         DataType::I32,                                                              // acc dtype
-        MatMulUkerClampConfig::optional(DataType::I32),                             // clamp config
+        ClampConfig::optional(DataType::I32),                                       // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                   // bias stage
         output_stage_config);                                                       // output stage
 }
@@ -609,7 +636,7 @@ MatMulKernelPtr create_matmul_clamp_qai8_qai8p8vsx4_qsi4cxp8vsx4sf32bi32_8vsx8vs
         format::sme::qsi4cxp8vsx4sf32bi32(),                                        // rhs format
         format::plain<DataType::I8>(),                                              // dst format
         DataType::I32,                                                              // acc dtype
-        MatMulUkerClampConfig::optional(DataType::I32),                             // clamp config
+        ClampConfig::optional(DataType::I32),                                       // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                   // bias stage
         output_stage_config);                                                       // output stage
 }
@@ -632,7 +659,7 @@ MatMulKernelPtr create_matmul_clamp_qai8_qai8_qsi4cxp8vsx4sf32bi32_1x64vs_sme2_d
         format::sme::qsi4cxp8vsx4sf32bi32(),                                // rhs format
         format::plain<DataType::I8>(),                                      // dst format
         DataType::I32,                                                      // acc dtype
-        MatMulUkerClampConfig::optional(DataType::I32),                     // clamp config
+        ClampConfig::optional(DataType::I32),                               // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                           // bias stage
         output_stage_config);                                               // output stage
 }
@@ -655,7 +682,7 @@ MatMulKernelPtr create_matmul_clamp_qai8_qai8p4vsx4_qsi8cxp4vsx4sf32bi32_8vsx8vs
         format::sme::qsi8cxp4vsx4sf32bi32(),                                               // rhs format
         format::plain<DataType::I8>(),                                                     // dst format
         DataType::I32,                                                                     // acc dtype
-        MatMulUkerClampConfig::optional(DataType::I32),                                    // clamp config
+        ClampConfig::optional(DataType::I32),                                              // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                          // bias stage
         output_stage_config);                                                              // output stage
 }
@@ -678,7 +705,7 @@ MatMulKernelPtr create_matmul_clamp_qai8_qai8p8vsx4_qsu2cxp16vsx4sf32bi32_8vsx16
         format::sme::qsu2cxp16vsx4sf32bi32(),                                         // rhs format
         format::plain<DataType::I8>(),                                                // dst format
         DataType::I32,                                                                // acc dtype
-        MatMulUkerClampConfig::optional(DataType::I32),                               // clamp config
+        ClampConfig::optional(DataType::I32),                                         // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                                     // bias stage
         output_stage_config);                                                         // output stage
 }
@@ -701,7 +728,7 @@ MatMulKernelPtr create_matmul_clamp_qai8_qai8_qsu2cxp16vsx4sf32bi32_1x64vs_sme2_
         format::sme::qsu2cxp16vsx4sf32bi32(),                                // rhs format
         format::plain<DataType::I8>(),                                       // dst format
         DataType::I32,                                                       // acc dtype
-        MatMulUkerClampConfig::optional(DataType::I32),                      // clamp config
+        ClampConfig::optional(DataType::I32),                                // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                            // bias stage
         output_stage_config);                                                // output stage
 }
@@ -717,7 +744,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp1x4_qsi4c32p16vsx4_1x16vs_sme_dot
         format::sme::qsi4c32p16vsx4s4s0(),                                // rhs format
         format::plain<DataType::FP32>(),                                  // dst format
         DataType::FP32,                                                   // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                  // clamp config
+        ClampConfig::optional(DataType::FP32),                            // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                         // bias stage
         MatMulUkerOutputStageConfig{},                                    // output stage
         kai_matmul_uker_config{{32}},                                     // kernel config
@@ -735,7 +762,7 @@ MatMulKernelPtr create_matmul_clamp_f32_qai8dxp4vsx4_qsi4c32p16vsx4_4vsx16vs_sme
         format::sme::qsi4c32p16vsx4s4s0(),                                     // rhs format
         format::plain<DataType::FP32>(),                                       // dst format
         DataType::FP32,                                                        // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                       // clamp config
+        ClampConfig::optional(DataType::FP32),                                 // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                              // bias stage
         MatMulUkerOutputStageConfig{},                                         // output stage
         kai_matmul_uker_config{{32}},                                          // kernel config
@@ -776,7 +803,7 @@ MatMulKernelPtr create_matmul_clamp_bf16_qai8dxp4vsx4_qsi8cxp16vsx4_4vsx16vs_sme
         format::qsi8cxp<sme::VS<16>, 4>(),                                      // rhs format
         format::plain<DataType::BF16>(),                                        // dst format
         DataType::FP32,                                                         // acc dtype
-        MatMulUkerClampConfig::optional(DataType::FP32),                        // clamp config
+        ClampConfig::optional(DataType::FP32),                                  // clamp config
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                               // bias stage
         MatMulUkerOutputStageConfig{},                                          // output stage
         kai_matmul_uker_config{},                                               // kernel config

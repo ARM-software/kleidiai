@@ -12,6 +12,21 @@ KleidiAI follows the [Semantic Versioning](https://semver.org/) specification fo
 
 ## Upcoming Release
 
+- New SME micro-kernels:
+  - Depthwise convolution RHS packing for 8-bit weights.
+- New SME2 micro-kernels:
+  - Planar INT8 depthwise convolution for 3x3 filters and stride 1, with per-channel floating-point requantization.
+- Fixes:
+  - Add NextGen coverage for the SME qsu4cx kxn and nxk RHS packers with corresponding SME2 matmul micro-kernels.
+- New SVE micro-kernels:
+  - Matrix multiplication (MxN) for QAI8DXP LHS and QSI4CXP RHS with BF16 output, `kai_matmul_clamp_bf16_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm`, requiring SVE I8MM, SVE BF16 and exactly 256-bit vectors.
+- Optimizations:
+  - Improve `kai_matmul_clamp_qai8_qai8p4vsx4_qsi8cxp4vsx4bi32sf32_8vsx8vs_sme2_mopa` performance.
+- Update dependencies to the latest version:
+  - CMake: 3.22
+- New micro-kernels
+  - INT8 matmul using SMOP4A instruction for small-N case.
+
 ## v1.34.0
 
 - New Advanced SIMD micro-kernels:
@@ -51,6 +66,7 @@ KleidiAI follows the [Semantic Versioning](https://semver.org/) specification fo
 - New SVE micro-kernels:
   - New SVE Fexpa Softmax FP32 micro-kernel
   - FP32 matrix multiplication using MOP4A instructions for small-M and small-N cases.
+  - SVE QAU4C32K256 GEMV micro-kernel with the corresponding RHS packing kernel.
 - New SVE micro-kernel: per-channel INT4 matrix multiplication with FP32 output, `kai_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm`, requiring SVE I8MM and exactly 256-bit vectors.
 
 ## v1.32.0

@@ -20,6 +20,7 @@
 #include "test/nextgen/format/block2d_row_format.hpp"
 #include "test/nextgen/format/block_group_row_format.hpp"
 #include "test/nextgen/format/flattened_blockwise_packed_format.hpp"
+#include "test/nextgen/format/packing_layout.hpp"
 #include "test/nextgen/format/plain_format.hpp"
 #include "test/nextgen/format/two_level_blockwise_format.hpp"
 
@@ -185,6 +186,18 @@ template <DataType DType>
 /// @return The format.
 [[nodiscard]] inline Poly<Format> qai4c32k256sf16s32s0() {
     return make_poly<TwoLevelBlockwiseFormat>(qai4c32k256_format_config);
+}
+
+/// Creates the qax4c32p8x8s16s0sf16 packed format.
+///
+/// @return The format.
+[[nodiscard]] inline Poly<Format> qax4c32p8x8s16s0sf16() {
+    return make_poly<FlattenedBlockwisePackedFormat>(
+        qai4c32k256_format_config,  // Source format config
+        8,                          // Rows per packed panel
+        PackOrder::S16S0,           // Quantized data row and nibble order
+        MetadataOrder::CONTIGUOUS   // Offset and scale row order
+    );
 }
 
 /// Creates the qai8dxp packed format for the specified block shape.
@@ -370,6 +383,7 @@ template <auto BlockHeight, size_t BlockWidth>
 /// @return The format.
 template <DataType DType, auto BlockHeight, size_t BlockWidth>
 [[nodiscard]] inline Poly<Format> x16p() {
+    static_assert(data_type_size_in_bits(DType) == 16);
     return make_poly<Block2dRowFormat>(
         get_block_dimension<BlockHeight>(), BlockWidth,  // Block shape
         2,                                               // Width alignment
@@ -386,6 +400,7 @@ template <DataType DType, auto BlockHeight, size_t BlockWidth>
 /// @return The format.
 template <DataType DType>
 [[nodiscard]] inline Poly<Format> x16p8x4() {
+    static_assert(data_type_size_in_bits(DType) == 16);
     return make_poly<Block2dRowFormat>(
         8, 4,                       // Block shape
         4,                          // Width alignment
@@ -405,6 +420,7 @@ template <DataType DType>
 /// @return The format.
 template <DataType DType>
 [[nodiscard]] inline Poly<Format> x16p8x4_repeat_first_row() {
+    static_assert(data_type_size_in_bits(DType) == 16);
     return make_poly<Block2dRowFormat>(
         8, 4,                       // Block shape
         4,                          // Width alignment
@@ -426,9 +442,28 @@ template <DataType DType>
 /// @return The format.
 template <DataType DType, auto BlockHeight, size_t BlockWidth>
 [[nodiscard]] inline Poly<Format> x16pbx16() {
+    static_assert(data_type_size_in_bits(DType) == 16);
     return make_poly<Block2dRowFormat>(
         get_block_dimension<BlockHeight>(), BlockWidth,  // Block shape
         2,                                               // Width alignment
+        false,                                           // Zero pad right
+        DType,                                           // Packed data type
+        std::array{DType},                               // Per-row prefix types
+        std::array<DataType, 0>{}                        // Per-row postfix types
+    );
+}
+
+/// Creates a packed format with a per-row bias prefix of the same data type.
+///
+/// @tparam DType The packed data type.
+/// @tparam BlockHeight The packed block height.
+/// @tparam BlockWidth The packed block width.
+/// @return The format.
+template <DataType DType, auto BlockHeight, size_t BlockWidth>
+[[nodiscard]] inline Poly<Format> xpbx() {
+    return make_poly<Block2dRowFormat>(
+        get_block_dimension<BlockHeight>(), BlockWidth,  // Block shape
+        1,                                               // Width alignment
         false,                                           // Zero pad right
         DType,                                           // Packed data type
         std::array{DType},                               // Per-row prefix types
@@ -444,6 +479,7 @@ template <DataType DType, auto BlockHeight, size_t BlockWidth>
 /// @return The format.
 template <DataType DType, auto BlockHeight, size_t BlockWidth>
 [[nodiscard]] inline Poly<Format> x8p() {
+    static_assert(data_type_size_in_bits(DType) == 8);
     return make_poly<Block2dRowFormat>(
         get_block_dimension<BlockHeight>(), BlockWidth,  // Block shape
         4,                                               // Width alignment
@@ -484,8 +520,10 @@ using kai::test::sme::VS;
 /// @return The format.
 [[nodiscard]] inline Poly<Format> qai4c32p16vsx4s1s0sf16() {
     return make_poly<FlattenedBlockwisePackedFormat>(
-        qai4c32k256_format_config,  // Source format config
-        VS<16>()                    // Rows per packed panel
+        qai4c32k256_format_config,         // Source format config
+        VS<16>(),                          // Rows per packed panel
+        PackOrder::S1S0,                   // Quantized data row and nibble order
+        MetadataOrder::INTERLEAVED_HALVES  // Offset and scale row order
     );
 }
 
@@ -565,12 +603,30 @@ using kai::test::sme::VS;
     );
 }
 
+/// Creates the x8p4vsx1 packed format.
+///
+/// @tparam DType The packed data type.
+/// @return The format.
+template <DataType DType>
+[[nodiscard]] inline Poly<Format> x8p4vsx1() {
+    static_assert(data_type_size_in_bits(DType) == 8);
+    return make_poly<Block2dRowFormat>(
+        VS<4>(), 1,                 // Block shape
+        1,                          // Width alignment
+        false,                      // Zero pad right
+        DType,                      // Packed data type
+        std::array<DataType, 0>{},  // Per-row prefix types
+        std::array<DataType, 0>{}   // Per-row postfix types
+    );
+}
+
 /// Creates the x32p4vsx1 packed format.
 ///
 /// @tparam DType The packed data type.
 /// @return The format.
 template <DataType DType>
 [[nodiscard]] inline Poly<Format> x32p4vsx1() {
+    static_assert(data_type_size_in_bits(DType) == 32);
     return make_poly<Block2dRowFormat>(
         VS<4>(), 1,                 // Block shape
         1,                          // Width alignment
@@ -587,6 +643,7 @@ template <DataType DType>
 /// @return The format.
 template <DataType DType>
 [[nodiscard]] inline Poly<Format> x32p4vsx1bx32() {
+    static_assert(data_type_size_in_bits(DType) == 32);
     return make_poly<Block2dRowFormat>(
         VS<4>(), 1,                // Block shape
         1,                         // Width alignment

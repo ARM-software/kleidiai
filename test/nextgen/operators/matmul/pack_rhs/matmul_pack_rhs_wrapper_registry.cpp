@@ -260,6 +260,16 @@ bool is_shape_suitable_rhs_qai4c32p16vsx4s1s0sf16_qai4c32k256sf16s32s0_sme(
         shape_n, shape_k, portion, kai_matmul_pack_rhs_nxk_qai4c32p16vsx4s1s0sf16_qai4c32k256sf16s32s0_sme());
 }
 
+bool is_shape_suitable_rhs_qax4c32p8x8s16s0sf16_qax4c32k256sf16s32s0_neon(
+    [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
+    if (shape_k % qai4c32k256_format_config.superblock_length != 0) {
+        return false;
+    }
+
+    return is_shape_suitable_rhs_uker_api(
+        shape_n, shape_k, portion, kai_matmul_pack_rhs_nxk_qax4c32p8x8s16s0sf16_qax4c32k256sf16s32s0_neon());
+}
+
 bool is_shape_suitable_rhs_kxn_x8p4vsx4_x8_sme(
     [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
     return is_shape_suitable_rhs_uker_api(shape_n, shape_k, portion, kai_matmul_pack_rhs_kxn_x8p4vsx4_x8_sme());
@@ -664,6 +674,21 @@ MatMulPackKernelPtr create_matmul_pack_rhs_nxk_qai4c32p16vsx4s1s0sf16_qai4c32k25
         MatMulSlot::RHS_T_QDATA);                                               // run_rhs_slot
 }
 
+MatMulPackKernelPtr create_matmul_pack_rhs_nxk_qax4c32p8x8s16s0sf16_qax4c32k256sf16s32s0_neon() {
+    const kai_matmul_pack_rhs_uker_api api = kai_matmul_pack_rhs_nxk_qax4c32p8x8s16s0sf16_qax4c32k256sf16s32s0_neon();
+
+    return std::make_unique<MatMulPackRhsUkerApiTWrapper>(
+        "matmul_pack_rhs_nxk_qax4c32p8x8s16s0sf16_qax4c32k256sf16s32s0_neon",  // name
+        api,                                                                   // api
+        format::qai4c32k256sf16s32s0(),                                        // src_data_format
+        format::plain<DataType::UNKNOWN>(),                                    // src_bias_format (unused)
+        format::qax4c32p8x8s16s0sf16(),                                        // dst_format
+        MatMulUkerApiBiasDeliveryStage::PACK_RHS,                              // bias_delivery_stage
+        MatMulPackRhsOperandSlots{},                                           // operand_slots
+        std::vector{MatMulSlot::RHS_T_QDATA},                                  // reference_component_slots
+        MatMulSlot::RHS_T_QDATA);                                              // run_rhs_slot
+}
+
 template <DataType DType>
 MatMulPackKernelPtr create_matmul_pack_rhs_kxn_x8p4vsx4_x8_sme() {
     static_assert(data_type_size_in_bits(DType) == 8);
@@ -705,12 +730,13 @@ MatMulPackKernelPtr create_matmul_pack_rhs_kxn_qsi8cxp4vsx4bi32sf32_qsi8_i32_f32
 }
 
 MatMulPackKernelPtr create_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme() {
-    MatMulPackRhsOperandSlots slots{};
-    slots.bias_n = MatMulSlot::ACC_BIAS_N_QDATA;
-    slots.k_sum_scale_global = MatMulSlot::LHS_QZP_NEG;
-    slots.scale_n = MatMulSlot::RHS_T_QSCALE;
-    slots.scale_global = MatMulSlot::LHS_QSCALE_DIV_DST_QSCALE;
-    const std::vector refs{
+    MatMulPackRhsOperandSlots operand_slots{};
+    operand_slots.bias_n = MatMulSlot::ACC_BIAS_N_QDATA;
+    operand_slots.k_sum_scale_global = MatMulSlot::LHS_QZP_NEG;
+    operand_slots.scale_n = MatMulSlot::RHS_T_QSCALE;
+    operand_slots.scale_global = MatMulSlot::LHS_QSCALE_DIV_DST_QSCALE;
+
+    auto reference_slots = std::vector{
         MatMulSlot::ACC_BIAS_N_QDATA_MINUS_LHS_QZP_MUL_RHS_T_QDATA_ROW_SUM,
         MatMulSlot::RHS_T_QDATA,
         MatMulSlot::RHS_T_QSCALE_MUL_LHS_QSCALE_DIV_DST_QSCALE,
@@ -718,23 +744,49 @@ MatMulPackKernelPtr create_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i
 
     return std::make_unique<MatMulPackRhsUkerApiWrapper>(
         "matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme",      // name
-        kai_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme(),  // kernel
+        kai_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme(),  // micro-kernel
         format::plain<DataType::I4>(),                                      // src data format
         format::plain<DataType::I32>(),                                     // src bias format
         format::sme::qsi4cxp8vsx4sf32bi32(),                                // dst format
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                           // bias stage
         MatMulSlot::RHS_QDATA,                                              // rhs slot
-        slots,                                                              // operand slots
-        refs);                                                              // reference slots
+        operand_slots,                                                      // operand slots
+        std::move(reference_slots));                                        // reference slots
+}
+
+MatMulPackKernelPtr create_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme() {
+    MatMulPackRhsOperandSlots operand_slots{};
+    operand_slots.bias_n = MatMulSlot::ACC_BIAS_N_QDATA;
+    operand_slots.k_sum_scale_global = MatMulSlot::LHS_QZP_NEG;
+    operand_slots.scale_n = MatMulSlot::RHS_T_QSCALE;
+    operand_slots.scale_global = MatMulSlot::LHS_QSCALE_DIV_DST_QSCALE;
+
+    auto reference_slots = std::vector{
+        MatMulSlot::ACC_BIAS_N_QDATA_MINUS_LHS_QZP_MUL_RHS_T_QDATA_ROW_SUM,
+        MatMulSlot::RHS_T_QDATA,
+        MatMulSlot::RHS_T_QSCALE_MUL_LHS_QSCALE_DIV_DST_QSCALE,
+    };
+
+    return std::make_unique<MatMulPackRhsUkerApiWrapper>(
+        "matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme",      // name
+        kai_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme(),  // micro-kernel
+        format::plain<DataType::U4>(),                                      // src data format
+        format::plain<DataType::I32>(),                                     // src bias format
+        format::sme::qsi4cxp8vsx4sf32bi32(),                                // dst format
+        MatMulUkerApiBiasDeliveryStage::PACK_RHS,                           // bias stage
+        MatMulSlot::RHS_T_QDATA_SIGN_T,                                     // rhs slot
+        operand_slots,                                                      // operand slots
+        std::move(reference_slots));                                        // reference slots
 }
 
 MatMulPackKernelPtr create_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme() {
-    MatMulPackRhsOperandSlots slots{};
-    slots.bias_n = MatMulSlot::ACC_BIAS_N_QDATA;
-    slots.k_sum_scale_global = MatMulSlot::LHS_QZP_NEG;
-    slots.scale_n = MatMulSlot::RHS_T_QSCALE;
-    slots.scale_global = MatMulSlot::LHS_QSCALE_DIV_DST_QSCALE;
-    const std::vector refs{
+    MatMulPackRhsOperandSlots operand_slots{};
+    operand_slots.bias_n = MatMulSlot::ACC_BIAS_N_QDATA;
+    operand_slots.k_sum_scale_global = MatMulSlot::LHS_QZP_NEG;
+    operand_slots.scale_n = MatMulSlot::RHS_T_QSCALE;
+    operand_slots.scale_global = MatMulSlot::LHS_QSCALE_DIV_DST_QSCALE;
+
+    auto reference_slots = std::vector{
         MatMulSlot::ACC_BIAS_N_QDATA_MINUS_LHS_QZP_MUL_RHS_T_QDATA_ROW_SUM,
         MatMulSlot::RHS_T_QDATA,
         MatMulSlot::RHS_T_QSCALE_MUL_LHS_QSCALE_DIV_DST_QSCALE,
@@ -742,14 +794,39 @@ MatMulPackKernelPtr create_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i
 
     return std::make_unique<MatMulPackRhsUkerApiTWrapper>(
         "matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme",      // name
-        kai_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme(),  // kernel
+        kai_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme(),  // micro-kernel
         format::plain<DataType::I4>(),                                      // src data format
         format::plain<DataType::I32>(),                                     // src bias format
         format::sme::qsi4cxp8vsx4sf32bi32(),                                // dst format
         MatMulUkerApiBiasDeliveryStage::PACK_RHS,                           // bias stage
-        slots,                                                              // operand slots
-        refs,                                                               // reference slots
+        operand_slots,                                                      // operand slots
+        std::move(reference_slots),                                         // reference slots
         MatMulSlot::RHS_T_QDATA);                                           // rhs slot
+}
+
+MatMulPackKernelPtr create_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme() {
+    MatMulPackRhsOperandSlots operand_slots{};
+    operand_slots.bias_n = MatMulSlot::ACC_BIAS_N_QDATA;
+    operand_slots.k_sum_scale_global = MatMulSlot::LHS_QZP_NEG;
+    operand_slots.scale_n = MatMulSlot::RHS_T_QSCALE;
+    operand_slots.scale_global = MatMulSlot::LHS_QSCALE_DIV_DST_QSCALE;
+
+    auto reference_slots = std::vector{
+        MatMulSlot::ACC_BIAS_N_QDATA_MINUS_LHS_QZP_MUL_RHS_T_QDATA_ROW_SUM,
+        MatMulSlot::RHS_T_QDATA,
+        MatMulSlot::RHS_T_QSCALE_MUL_LHS_QSCALE_DIV_DST_QSCALE,
+    };
+
+    return std::make_unique<MatMulPackRhsUkerApiTWrapper>(
+        "matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme",      // name
+        kai_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme(),  // micro-kernel
+        format::plain<DataType::U4>(),                                      // src data format
+        format::plain<DataType::I32>(),                                     // src bias format
+        format::sme::qsi4cxp8vsx4sf32bi32(),                                // dst format
+        MatMulUkerApiBiasDeliveryStage::PACK_RHS,                           // bias stage
+        operand_slots,                                                      // operand slots
+        std::move(reference_slots),                                         // reference slots
+        MatMulSlot::RHS_T_QDATA_SIGN);                                      // rhs slot
 }
 
 MatMulPackKernelPtr create_matmul_pack_rhs_kxn_qsu2cxp16vsx4sf32bi32_qsu2cx_f32_i32_sme() {

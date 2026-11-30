@@ -48,10 +48,13 @@ add_library(kleidiai_test_framework
     test/nextgen/harness/tensor_cache.cpp
     test/nextgen/operators/dwconv/dwconv/dwconv_depthfirst_wrapper.cpp
     test/nextgen/operators/dwconv/dwconv/dwconv_planar_wrapper.cpp
+    test/nextgen/operators/dwconv/dwconv/dwconv_ukerapi_wrapper.cpp
     test/nextgen/operators/dwconv/dwconv/dwconv_wrapper_registry.cpp
+    test/nextgen/operators/dwconv/dwconv_bias_mode.cpp
     test/nextgen/operators/dwconv/dwconv_operator.cpp
     test/nextgen/operators/dwconv/dwconv_tb.cpp
     test/nextgen/operators/dwconv/pack_rhs/dwconv_pack_rhs_fp_nt_wrapper.cpp
+    test/nextgen/operators/dwconv/pack_rhs/dwconv_pack_rhs_ukerapi_wrapper.cpp
     test/nextgen/operators/dwconv/pack_rhs/dwconv_pack_rhs_wrapper_registry.cpp
     test/nextgen/operators/imatmul/imatmul_operator.cpp
     test/nextgen/operators/imatmul/imatmul_tb.cpp
@@ -223,9 +226,5 @@ target_link_libraries(kleidiai_test
 )
 
 # Cross-compiling is a common use case which creates a conflict if DISCOVERY_MODE is set to POST_BUILD (by default)
-# since the host platform does not match the target. Setting the mode to PRE_TEST avoids this conflict. This feature
-# was added in CMake 3.18
-if(CMAKE_CROSSCOMPILING)
-    cmake_minimum_required(VERSION 3.18)
-endif()
+# since the host platform does not match the target. Setting the mode to PRE_TEST avoids this conflict.
 gtest_discover_tests(kleidiai_test DISCOVERY_MODE PRE_TEST)

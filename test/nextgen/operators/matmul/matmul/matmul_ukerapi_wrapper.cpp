@@ -66,7 +66,11 @@ std::vector<MatMulSlot> MatMulUkerApiWrapper::run_inputs(ConstTensorSet tensors)
         inputs.emplace_back(MatMulSlot::RHS_LUT_DATA);
     }
 
-    if (m_clamp_config.support() != MatMulUkerClampConfig::Support::UNSUPPORTED) {
+    if (config.lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG) {
+        inputs.emplace_back(MatMulSlot::RHS_LUT_DATA);
+    }
+
+    if (m_clamp_config.support() != ClampConfig::Support::UNSUPPORTED) {
         inputs.emplace_back(MatMulSlot::MATMUL_ARGS);
     }
 
@@ -202,7 +206,13 @@ void MatMulUkerApiWrapper::run(
         args.operand.lut.ptr = lut.data().data();
     }
 
-    if (m_clamp_config.support() != MatMulUkerClampConfig::Support::UNSUPPORTED) {
+    if (config.lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG) {
+        const Tensor& lut = tensors.at(MatMulSlot::RHS_LUT_DATA);
+        KAI_TEST_ASSERT(!lut.data().empty());
+        args.operand.lut.ptr = lut.data().data();
+    }
+
+    if (m_clamp_config.support() != ClampConfig::Support::UNSUPPORTED) {
         const std::optional<DataType> clamp_data_type = m_clamp_config.data_type();
         KAI_TEST_ASSERT_MSG(clamp_data_type.has_value(), "Clamping argument data type is required.");
 
@@ -211,7 +221,7 @@ void MatMulUkerApiWrapper::run(
         if (clamp_data_type.value() == DataType::FP32) {
             const auto& clamp_args = kernel_args.value<std::optional<MatMulClampArgsF32>>();
             KAI_TEST_ASSERT_MSG(
-                m_clamp_config.support() != MatMulUkerClampConfig::Support::REQUIRED || clamp_args.has_value(),
+                m_clamp_config.support() != ClampConfig::Support::REQUIRED || clamp_args.has_value(),
                 "Clamping arguments are required.");
 
             if (clamp_args.has_value()) {
@@ -222,7 +232,7 @@ void MatMulUkerApiWrapper::run(
         } else if (clamp_data_type.value() == DataType::I32) {
             const auto& clamp_args = kernel_args.value<std::optional<MatMulClampArgsI32>>();
             KAI_TEST_ASSERT_MSG(
-                m_clamp_config.support() != MatMulUkerClampConfig::Support::REQUIRED || clamp_args.has_value(),
+                m_clamp_config.support() != ClampConfig::Support::REQUIRED || clamp_args.has_value(),
                 "Clamping arguments are required.");
 
             if (clamp_args.has_value()) {
