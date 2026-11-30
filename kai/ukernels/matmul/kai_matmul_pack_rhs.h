@@ -381,8 +381,6 @@ struct kai_matmul_pack_rhs_uker_api kai_matmul_pack_rhs_kxn_qsi4c32p16vsx4s4s0_q
 /// Required CPU features:
 ///   * FEAT_AdvSIMD
 ///
-/// Configuration parameters: none.
-///
 /// Required operands:
 ///   * rhs_packed - 2-bit RHS in 4x8 blocked format followed by per-N INT32 reduction sums, FP32 scales, and FP32
 ///     biases.
@@ -394,8 +392,6 @@ struct kai_matmul_pack_rhs_uker_api kai_matmul_pack_rhs_kxn_qsi4c32p16vsx4s4s0_q
 ///   * operand.lut.ptr - Four-entry INT8 lookup table mapping packed 2-bit RHS codes to INT8 values.
 ///     NULL selects the default QSU2 mapping. The selected mapping must match the mapping supplied to the matrix
 ///     multiplication micro-kernel consuming rhs_packed.
-///
-/// Supported flags: none.
 ///
 /// @return The micro-kernel API.
 struct kai_matmul_pack_rhs_uker_api kai_matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon(void);

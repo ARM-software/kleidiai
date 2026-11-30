@@ -634,8 +634,6 @@ struct kai_matmul_uker_api kai_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4c32p8x8s16s
 /// Required CPU features:
 ///   * FEAT_I8MM
 ///
-/// Configuration parameters: none.
-///
 /// Required operands:
 ///   * dst - FP32 output matrix.
 ///   * lhs - QAI8DXP data packed in 4x8 panels with per-M FP32 scale and I32 offset. K must be a multiple of 32.
@@ -658,8 +656,6 @@ struct kai_matmul_uker_api kai_matmul_clamp_f32_qai8dxp4x8_qsu2cxp4x8sf32bf32_i8
 ///
 /// Required CPU features:
 ///   * FEAT_I8MM
-///
-/// Configuration parameters: none.
 ///
 /// Required operands:
 ///   * dst - FP32 output matrix.
