@@ -62,6 +62,10 @@ std::vector<MatMulSlot> MatMulUkerApiWrapper::run_inputs(ConstTensorSet tensors)
 
     std::vector<MatMulSlot> inputs = {MatMulSlot::CONFIG, m_lhs_input_slot, MatMulSlot::RHS_PACKED};
 
+    if (config.lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG) {
+        inputs.emplace_back(MatMulSlot::RHS_LUT_DATA);
+    }
+
     if (m_clamp_config.support() != ClampConfig::Support::UNSUPPORTED) {
         inputs.emplace_back(MatMulSlot::MATMUL_ARGS);
     }
@@ -191,6 +195,12 @@ void MatMulUkerApiWrapper::run(
 
     args.operand.dst.ptr = dst_tile.data();
     args.operand.dst.stride = imp_dst_stride;
+
+    if (config.lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG) {
+        const Tensor& lut = tensors.at(MatMulSlot::RHS_LUT_DATA);
+        KAI_TEST_ASSERT(!lut.data().empty());
+        args.operand.lut.ptr = lut.data().data();
+    }
 
     if (m_clamp_config.support() != ClampConfig::Support::UNSUPPORTED) {
         const std::optional<DataType> clamp_data_type = m_clamp_config.data_type();

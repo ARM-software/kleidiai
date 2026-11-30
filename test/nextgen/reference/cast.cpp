@@ -7,6 +7,7 @@
 #include "test/nextgen/reference/cast.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <numeric>
 #include <tuple>
@@ -53,6 +54,8 @@ CastFn make_cast(DataType src_dtype, DataType dst_dtype) {
 
     if (dtypes == std::make_tuple(DataType::FP16, DataType::FP32)) {
         return cast<Float16, float>;
+    } else if (dtypes == std::make_tuple(DataType::I8, DataType::FP32)) {
+        return cast<int8_t, float>;
     } else {
         KAI_TEST_ERROR("Unsupported data types.");
     }

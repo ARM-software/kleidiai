@@ -33,10 +33,11 @@ public:
     /// @param[in] shape_k The LHS width and RHS height.
     /// @param[in] bias_formats The logical bias formats selected for this test.
     /// @param[in] clamp_keep_ratio The ratio of output range to keep unclamped.
+    /// @param[in] lut_mode The lookup-table mode selected for this test.
     /// @param[in] op The operator under test.
     MatMulTb(
         size_t shape_m, size_t shape_n, size_t shape_k, MatMulBiasModeSet bias_formats,
-        std::optional<float> clamp_keep_ratio, const MatMulOperator* op);
+        std::optional<float> clamp_keep_ratio, MatMulLutMode lut_mode, const MatMulOperator* op);
 
     /// Generates the test data.
     ///
@@ -94,6 +95,7 @@ private:
 
     void generate_lhs_data(Rng& rng);                              ///< Generates the LHS data.
     void generate_rhs_data(Rng& rng);                              ///< Generates the RHS data.
+    void generate_rhs_lut_data(Rng& rng, bool required);           ///< Generates the RHS lookup-table data.
     void generate_acc_bias_m_data(Rng& rng, bool required);        ///< Generates the per-M accumulator bias data.
     void generate_acc_bias_n_data(Rng& rng, bool required);        ///< Generates the per-N accumulator bias data.
     void generate_acc_scale_global_data(Rng& rng, bool required);  ///< Generates the global accumulator scale data.
@@ -104,6 +106,8 @@ private:
     void quantize_lhs(bool required);             ///< Quantizes the LHS data.
     void quantize_rhs_t(bool required);           ///< Quantizes the RHS data.
     void quantize_bias(Rng& rng, bool required);  ///< Quantizes the bias data.
+
+    Tensor decode_rhs_lut(const Tensor& indices, const Tensor& table);  ///< Decodes RHS LUT indices.
 
     void compute_rhs_qdata(bool required);           ///< Computes the non-transposed quantized RHS data.
     void compute_rhs_t_qdata_sign_t(bool required);  ///< Computes transposed RHS_T_QDATA_SIGN.
@@ -121,6 +125,8 @@ private:
         bool required);  ///< Computes static Int8 bias component.
 
     void compute_rhs_t_qdata_sign(bool required);  ///< Computes the quantized RHS data with opposite signedness.
+    void compute_rhs_t_qdata_sum(
+        bool required);  ///< Computes row sums of quantized RHS values, decoding through the LUT when supplied.
     void compute_rhs_t_qdata_sign_sum(
         bool required);  ///< Computes the row sum of quantized RHS data with opposite signedness.
     void compute_rhs_t_qscale_rescaled(bool required);  ///< Computes the RHS quantization scale rescaled by `1/16`.
@@ -146,6 +152,7 @@ private:
     std::optional<float> m_clamp_keep_ratio;
 
     const MatMulOperator* m_op;
+    MatMulLutMode m_lut_mode;
     std::array<Tensor, n_elements<MatMulSlot>()> m_tensors;
     std::array<bool, n_elements<MatMulSlot>()> m_tensors_required;
 };

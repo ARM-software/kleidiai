@@ -57,6 +57,7 @@ struct MatMulFixtureParams {
     std::optional<float> clamp_keep_ratio;
 
     const MatMulOperator* op;
+    MatMulLutMode lut_mode;
 
     /// Builds a descriptive name for these fixture parameters.
     ///
@@ -64,6 +65,9 @@ struct MatMulFixtureParams {
     [[nodiscard]] std::string name() const {
         const std::string clamp_keep_ratio_name =
             clamp_keep_ratio.has_value() ? std::to_string(clamp_keep_ratio.value()) : "noclamp";
+        const char* lut_name = lut_mode == MatMulLutMode::UNSUPPORTED
+            ? ""
+            : (lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG ? ",lut=random" : ",lut=default");
 
         return std::string(op->name) +                              //
             ",m=" + std::to_string(shape_m) +                       //
@@ -71,6 +75,7 @@ struct MatMulFixtureParams {
             ",k=" + std::to_string(shape_k) +                       //
             ",bias=" + matmul_bias_format_set_name(bias_formats) +  //
             ",clamp_keep_ratio=" + clamp_keep_ratio_name +          //
+            lut_name +                                              //
             ",iteration=" + std::to_string(iteration_no);
     }
 };
@@ -122,7 +127,7 @@ protected:
         // Creates a new test if it hasn't been created.
         MatMulTb test(
             m_fixture_params.shape_m, m_fixture_params.shape_n, m_fixture_params.shape_k, m_fixture_params.bias_formats,
-            m_fixture_params.clamp_keep_ratio, m_fixture_params.op);
+            m_fixture_params.clamp_keep_ratio, m_fixture_params.lut_mode, m_fixture_params.op);
 
         const std::string seed_key = "MatMulNext::testbench:" + name;
         auto& feed = seed_stream(seed_key);
@@ -387,7 +392,10 @@ MatMulFixtureParams pick_fixture(
     const std::optional<float> clamp_keep_ratio = pick_clamp_keep_ratio(op, dist_ctx);
 
     return {
-        shape_no, shape_m, shape_n, shape_k, bias_formats, clamp_keep_ratio, &op,
+        shape_no,     shape_m,
+        shape_n,      shape_k,
+        bias_formats, clamp_keep_ratio,
+        &op,          op.lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG ? MatMulLutMode::DEFAULT_LUT : op.lut_mode,
     };
 }
 
@@ -453,6 +461,18 @@ const auto matmul_tests_setup = TestRegistry::register_setup([]() {
         for (size_t shape_no = 0; shape_no < num_shapes_per_op; ++shape_no) {
             const MatMulFixtureParams fixture = pick_fixture(shape_no, op, full_portion, dist_ctx, bias_selector);
             register_operator_test(test_suite_name, op, fixture, output_portions);
+        }
+
+        if (op.lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG) {
+            MatMulFixtureParams fixture = pick_fixture(num_shapes_per_op, op, full_portion, dist_ctx, bias_selector);
+            fixture.clamp_keep_ratio = std::nullopt;
+            fixture.lut_mode = MatMulLutMode::OPTIONAL_LUT_ARG;
+
+            const MatMulTestParams test_params{full_portion};
+            const std::string desc = fixture.name() + "," + test_params.name();
+            KAI_REGISTER_TEST(
+                MatMulFixture, MatMulComputeTest, test_suite_name.c_str(), ("MatMul/" + desc).c_str(), fixture,
+                test_params);
         }
     }
 });

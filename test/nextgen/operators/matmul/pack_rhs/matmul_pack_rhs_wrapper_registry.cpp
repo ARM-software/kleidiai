@@ -8,6 +8,7 @@
 
 #include "test/nextgen/operators/matmul/pack_rhs/matmul_pack_rhs_wrapper_registry.hpp"
 
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
@@ -26,6 +27,8 @@
 #include "kai/ukernels/matmul/pack/kai_rhs_pack_nxk_qsi8cxp_qsi8cx_neon.h"
 #include "test/common/data_type.hpp"
 #include "test/common/sve.hpp"
+#include "test/nextgen/common/poly.hpp"
+#include "test/nextgen/format/block2d_row_format.hpp"
 #include "test/nextgen/format/formats.hpp"
 #include "test/nextgen/operators/matmul/matmul_pack_args.hpp"
 #include "test/nextgen/operators/matmul/pack_rhs/matmul_pack_rhs_blockwise_quant_trailing_scale_wrapper.hpp"
@@ -165,6 +168,16 @@ bool is_shape_suitable_rhs_qai8dxp1x4_qsi4cxp4vlx4_1x4vl_sme2_sdot(
     const size_t rhs_n_step = kai_get_n_step_rhs_pack_nxk_qsi4cxps1s0_qsu4cxs1s0_neon(nr);
 
     return portion_non_empty(shape_n, shape_k, rhs_n_step, shape_k, portion);
+}
+
+bool is_shape_suitable_rhs_qsu2cxp4x8sf32bf32(
+    [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
+    if (shape_n == 0 || shape_k == 0 || shape_k % 32 != 0) {
+        return false;
+    }
+
+    return is_shape_suitable_rhs_uker_api(
+        shape_n, shape_k, portion, kai_matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon());
 }
 
 bool is_shape_suitable_rhs_nxk_qsi4cxp8x8s16s0sf32bf32_qsu4cx(
@@ -862,6 +875,31 @@ MatMulPackKernelPtr create_matmul_pack_rhs_nxk_qsu2cxp16vsx4sf32bi32_qsu2cx_f32_
         slots,                                                               // operand slots
         refs,                                                                // reference slots
         MatMulSlot::RHS_T_QDATA_SIGN);                                       // rhs slot
+}
+
+MatMulPackKernelPtr create_matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon() {
+    MatMulPackRhsOperandSlots operand_slots{};
+    operand_slots.bias_n = MatMulSlot::ACC_BIAS_N_DATA;
+    operand_slots.lut = MatMulSlot::RHS_LUT_DATA;
+    operand_slots.scale_n = MatMulSlot::RHS_T_QSCALE;
+
+    auto reference_slots = std::vector{
+        MatMulSlot::RHS_T_QDATA_SIGN,
+        MatMulSlot::RHS_T_QDATA_SUM,
+        MatMulSlot::RHS_T_QSCALE,
+        MatMulSlot::ACC_BIAS_N_DATA,
+    };
+
+    return std::make_unique<MatMulPackRhsUkerApiTWrapper>(
+        "matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon",      // name
+        kai_matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon(),  // kernel
+        format::plain<DataType::U2>(),                                         // src data format
+        format::plain<DataType::FP32>(),                                       // src bias format
+        format::qsu2cxp4x8sf32bf32(),                                          // dst format
+        MatMulUkerApiBiasDeliveryStage::PACK_RHS,                              // bias stage
+        operand_slots,                                                         // operand slots
+        std::move(reference_slots),                                            // reference slots
+        MatMulSlot::RHS_T_QDATA_SIGN);                                         // rhs slot
 }
 
 MatMulPackKernelPtr create_matmul_rhs_pack_kxn_qsi4c32p16vsx4s4s0_qsu4c32_f32_bf16_sme() {

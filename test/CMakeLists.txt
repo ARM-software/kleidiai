@@ -89,6 +89,7 @@ add_library(kleidiai_test_framework
     test/nextgen/reference/clamp.cpp
     test/nextgen/reference/compare.cpp
     test/nextgen/reference/dequantize.cpp
+    test/nextgen/reference/lookup_table.cpp
     test/nextgen/reference/matmul.cpp
     test/nextgen/reference/pack.cpp
     test/nextgen/reference/print.cpp

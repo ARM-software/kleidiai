@@ -12,6 +12,8 @@ KleidiAI follows the [Semantic Versioning](https://semver.org/) specification fo
 
 ## Upcoming Release
 
+- New Advanced SIMD micro-kernels:
+  - Advanced SIMD Matrix Multiplication MxN and 1xN micro-Kernels of QAI8DXP LHS and QSU2CXP RHS with F32 output, optimized for FEAT_I8MM, along with an RHS packing micro-kernel.
 - New SME micro-kernels:
   - Depthwise convolution RHS packing for 8-bit weights.
 - New SME2 micro-kernels:

@@ -37,6 +37,7 @@ enum class RhsLayout {
 struct MatMulPackRhsOperandSlots {
     std::optional<MatMulSlot> bias_n;
     std::optional<MatMulSlot> k_sum_scale_global;
+    std::optional<MatMulSlot> lut;
     std::optional<MatMulSlot> scale_n;
     std::optional<MatMulSlot> scale_nk;
     std::optional<MatMulSlot> scale_global;
@@ -74,6 +75,9 @@ public:
         }
         if (m_operand_slots.k_sum_scale_global.has_value()) {
             inputs.emplace_back(m_operand_slots.k_sum_scale_global.value());
+        }
+        if (m_operand_slots.lut.has_value() && config.lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG) {
+            inputs.emplace_back(m_operand_slots.lut.value());
         }
         if (m_operand_slots.scale_n.has_value()) {
             inputs.emplace_back(m_operand_slots.scale_n.value());
@@ -183,6 +187,11 @@ public:
         }
         if (m_operand_slots.k_sum_scale_global.has_value()) {
             args.operand.k_sum_scale_global.ptr = tensors.at(m_operand_slots.k_sum_scale_global.value()).data().data();
+        }
+        if (m_operand_slots.lut.has_value() && config.lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG) {
+            const Tensor& lut = tensors.at(m_operand_slots.lut.value());
+            KAI_TEST_ASSERT(!lut.data().empty());
+            args.operand.lut.ptr = lut.data().data();
         }
         if (m_operand_slots.scale_n.has_value()) {
             const Tensor& scale_n = tensors.at(m_operand_slots.scale_n.value());

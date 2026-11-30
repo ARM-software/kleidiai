@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -70,6 +71,13 @@ namespace kai::test {
 ///     +-------+-------+-------------------------+-------------------------+-------------------------+-------+-------+
 ///     | a4  0 | b4  0 | v40 v41 v42  0   0   0  | v43 v44 v45  0   0   0  | v46 v47  0   0   0   0  | c4  0 | d4  0 |
 ///     +-------+-------+-------------------------+-------------------------+-------------------------+-------+-------+
+///
+///   The packed data stream above uses default interleave_width = 1, so columns within each block retain their
+///   original order. Sub-byte data can instead be interleaved before packing into blocks. Each group contains
+///   (8 / bits per value) * interleave_width values. The column order within a group is:
+///     4-bit, interleave_width = 4: 0 4 | 1 5 | 2 6 | 3 7
+///     2-bit, interleave_width = 8: 0 8 16 24 | 1 9 17 25 | ... | 7 15 23 31
+///   Each vertical bar separates packed bytes.
 class Block2dRowFormat : public Format {
 public:
     /// Creates a 2D blocked data  with optional per-row values.
@@ -87,8 +95,8 @@ public:
     /// @param[in] pad_bottom_first Whether bottom data padding repeats the first row of the final block.
     /// @param[in] row_pre_dtypes Types of components preceding all K blocks in a block row.
     /// @param[in] row_post_dtypes Types of components following all K blocks in a block row.
-    /// @param[in] interleave_width Distance between the two source nibbles packed into each byte.
-    ///                             A value of 1 preserves adjacent nibbles. Other values require I4 data.
+    /// @param[in] interleave_width Distance between source values packed into each byte.
+    ///                             A value of 1 preserves adjacent values. Other values require 4-bit or 2-bit data.
     /// @param[in] pad_bottom_same Bottom padding repeats the last row, including all components, instead of 0.
     /// @param[in] trailing_block_components Whether the block postfix components of all K blocks follow
     ///                                      all K blocks of data in each block row.
@@ -111,6 +119,7 @@ public:
         m_row_pre_dtypes(row_pre_dtypes.begin(), row_pre_dtypes.end()),
         m_row_post_dtypes(row_post_dtypes.begin(), row_post_dtypes.end()),
         m_interleave_width(interleave_width),
+        m_group_width(std::max(size_t{1}, 8 / data_type_size_in_bits(dtype)) * interleave_width),
         m_pad_bottom_same(pad_bottom_same),
         m_trailing_block_components(trailing_block_components) {
         KAI_TEST_ASSERT(width_align % block_width == 0);
@@ -120,9 +129,9 @@ public:
         KAI_TEST_ASSERT(!pad_right_same || !pad_value.has_value());
         KAI_TEST_ASSERT(!pad_bottom_first || !pad_bottom_same);
         KAI_TEST_ASSERT(interleave_width > 0);
-        KAI_TEST_ASSERT(interleave_width == 1 || dtype == DataType::I4);
-        KAI_TEST_ASSERT(interleave_width == 1 || width_align % (2 * interleave_width) == 0);
-        KAI_TEST_ASSERT(interleave_width == 1 || block_length == 0 || block_length % (2 * interleave_width) == 0);
+        KAI_TEST_ASSERT(interleave_width == 1 || dtype == DataType::I4 || dtype == DataType::U2);
+        KAI_TEST_ASSERT(interleave_width == 1 || width_align % m_group_width == 0);
+        KAI_TEST_ASSERT(interleave_width == 1 || block_length == 0 || block_length % m_group_width == 0);
         KAI_TEST_ASSERT(!trailing_block_components || (block_length != 0 && pre_dtypes.empty()));
 
         for (const DataType pre_dtype : pre_dtypes) {
@@ -165,6 +174,7 @@ private:
     std::vector<DataType> m_row_pre_dtypes;
     std::vector<DataType> m_row_post_dtypes;
     size_t m_interleave_width;
+    const size_t m_group_width;
     bool m_pad_bottom_same;
     bool m_trailing_block_components;
 };

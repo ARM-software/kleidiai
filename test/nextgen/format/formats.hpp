@@ -490,6 +490,26 @@ template <DataType DType, auto BlockHeight, size_t BlockWidth>
     );
 }
 
+/// Creates the qsu2cxp4x8sf32bf32 packed format.
+///
+/// @return The format.
+[[nodiscard]] inline Poly<Format> qsu2cxp4x8sf32bf32() {
+    return make_poly<Block2dRowFormat>(
+        4, 32,                                                      // Block shape
+        32,                                                         // Width alignment
+        false,                                                      // Zero pad right
+        DataType::U2,                                               // Packed data type
+        std::array<DataType, 0>{},                                  // Per-row prefix types
+        std::array{DataType::I32, DataType::FP32, DataType::FP32},  // Per-row postfix types
+        0,                                                          // Block length (full row)
+        0,                                                          // Padding value
+        false,                                                      // First-row bottom padding
+        std::array<DataType, 0>{},                                  // Outer per-row prefix types
+        std::array<DataType, 0>{},                                  // Outer per-row postfix types
+        8                                                           // Interleave width
+    );
+}
+
 namespace sme {
 
 using kai::test::sme::VL;

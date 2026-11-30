@@ -201,6 +201,7 @@ MatMulOperator create_operator_matmul_clamp_f32_bf16p2vlx2_bf16p2vlx2_2vlx2vl_sm
 MatMulOperator create_operator_matmul_clamp_f32_f16p4vsx2_qai4c32p16vsx4s1s0sf16_4vsx16vs_sme2_mopa() {
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_f16p4vsx2_qai4c32p16vsx4s1s0sf16_4vsx16vs_sme2_mopa";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
 
     op.is_cpu_supported = cpu_check<cpu_has_sme2, cpu_has_fp16>;
     op.is_shape_suitable = all_true<  //
@@ -396,6 +397,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1vlx4_qsi4cxp4vlx4_1vlx4v
 MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa() {
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
 
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<                                        //
@@ -425,6 +427,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4v
 MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa_lhs_sme() {
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa_lhs_sme";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
 
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<                                        //
@@ -454,6 +457,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4v
 MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa_lhs_sme2() {
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa_lhs_sme2";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
 
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<                                        //
@@ -632,6 +636,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1x4_qsi4c32p16vsx4_1x16vs
 MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1x4_qsi4cxp4vlx4_1x4vl_sme2_sdot() {
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp1x4_qsi4cxp4vlx4_1x4vl_sme2_sdot";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
 
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<                                    //
@@ -808,6 +813,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp4vsx4_qsi4c32p16vsx4_4vsx
 MatMulOperator create_operator_matmul_clamp_f32_qsi8d32p1x4_qai4c32p16vsx4s1s0sf16_1x16vs_sme2_dot() {
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qsi8d32p1x4_qai4c32p16vsx4s1s0sf16_1x16vs_sme2_dot";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
 
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<   //
@@ -916,6 +922,7 @@ MatMulOperator create_operator_matmul_clamp_f32_u8p4vsx4_u8p4vsx4_i32_i32_f32_f3
 MatMulOperator create_operator_matmul_clamp_qai8_qai8_qsi4cxp8vsx4sf32bi32_1x64vs_sme2_dot_rhs_kxn_qsi4cx() {
     MatMulOperator op{};
     op.name = "matmul_clamp_qai8_qai8_qsi4cxp8vsx4sf32bi32_1x64vs_sme2_dot_rhs_kxn_qsi4cx";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<is_shape_suitable_lhs_vector, is_shape_suitable_rhs_qsi4cxp8vsx4sf32bi32>;
     op.supported_bias_mode_sets = {acc_bias_per_n};
@@ -964,6 +971,7 @@ MatMulOperator create_operator_matmul_clamp_qai8_qai8_qsi4cxp8vsx4sf32bi32_1x64v
 MatMulOperator create_operator_matmul_clamp_qai8_qai8_qsi4cxp8vsx4sf32bi32_1x64vs_sme2_dot_rhs_nxk_qsi4cx() {
     MatMulOperator op{};
     op.name = "matmul_clamp_qai8_qai8_qsi4cxp8vsx4sf32bi32_1x64vs_sme2_dot_rhs_nxk_qsi4cx";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<is_shape_suitable_lhs_vector, is_shape_suitable_rhs_qsi4cxp8vsx4sf32bi32>;
     op.supported_bias_mode_sets = {acc_bias_per_n};
@@ -1012,6 +1020,7 @@ MatMulOperator create_operator_matmul_clamp_qai8_qai8_qsi4cxp8vsx4sf32bi32_1x64v
 MatMulOperator create_operator_matmul_clamp_qai8_qai8_qsu2cxp16vsx4sf32bi32_1x64vs_sme2_dot_rhs_kxn() {
     MatMulOperator op{};
     op.name = "matmul_clamp_qai8_qai8_qsu2cxp16vsx4sf32bi32_1x64vs_sme2_dot_rhs_kxn";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<is_shape_suitable_lhs_vector, is_shape_suitable_rhs_qsu2cxp16vsx4sf32bi32>;
     op.supported_bias_mode_sets = {acc_bias_per_n};
@@ -1036,6 +1045,7 @@ MatMulOperator create_operator_matmul_clamp_qai8_qai8_qsu2cxp16vsx4sf32bi32_1x64
 MatMulOperator create_operator_matmul_clamp_qai8_qai8_qsu2cxp16vsx4sf32bi32_1x64vs_sme2_dot_rhs_nxk() {
     MatMulOperator op{};
     op.name = "matmul_clamp_qai8_qai8_qsu2cxp16vsx4sf32bi32_1x64vs_sme2_dot_rhs_nxk";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<is_shape_suitable_lhs_vector, is_shape_suitable_rhs_qsu2cxp16vsx4sf32bi32>;
     op.supported_bias_mode_sets = {acc_bias_per_n};
@@ -1174,6 +1184,7 @@ MatMulOperator create_operator_matmul_clamp_qai8_qai8p4vsx4_qsi8cxp4vsx4sf32bi32
 MatMulOperator create_operator_matmul_clamp_qai8_qai8p8vsx4_qsi4cxp8vsx4sf32bi32_8vsx8vs_sme2_mopa_rhs_kxn_qsi4cx() {
     MatMulOperator op{};
     op.name = "matmul_clamp_qai8_qai8p8vsx4_qsi4cxp8vsx4sf32bi32_8vsx8vs_sme2_mopa_rhs_kxn_qsi4cx";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<is_shape_suitable_lhs_x8p4vsx4_x8_sme, is_shape_suitable_rhs_qsi4cxp8vsx4sf32bi32>;
     op.supported_bias_mode_sets = {acc_bias_per_n};
@@ -1222,6 +1233,7 @@ MatMulOperator create_operator_matmul_clamp_qai8_qai8p8vsx4_qsi4cxp8vsx4sf32bi32
 MatMulOperator create_operator_matmul_clamp_qai8_qai8p8vsx4_qsi4cxp8vsx4sf32bi32_8vsx8vs_sme2_mopa_rhs_nxk_qsi4cx() {
     MatMulOperator op{};
     op.name = "matmul_clamp_qai8_qai8p8vsx4_qsi4cxp8vsx4sf32bi32_8vsx8vs_sme2_mopa_rhs_nxk_qsi4cx";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<is_shape_suitable_lhs_x8p4vsx4_x8_sme, is_shape_suitable_rhs_qsi4cxp8vsx4sf32bi32>;
     op.supported_bias_mode_sets = {acc_bias_per_n};
@@ -1270,6 +1282,7 @@ MatMulOperator create_operator_matmul_clamp_qai8_qai8p8vsx4_qsi4cxp8vsx4sf32bi32
 MatMulOperator create_operator_matmul_clamp_qai8_qai8p8vsx4_qsu2cxp16vsx4sf32bi32_8vsx16vs_sme2_mopa_rhs_kxn() {
     MatMulOperator op{};
     op.name = "matmul_clamp_qai8_qai8p8vsx4_qsu2cxp16vsx4sf32bi32_8vsx16vs_sme2_mopa_rhs_kxn";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<is_shape_suitable_lhs_x8p4vsx4_x8_sme, is_shape_suitable_rhs_qsu2cxp16vsx4sf32bi32>;
     op.supported_bias_mode_sets = {acc_bias_per_n};
@@ -1294,6 +1307,7 @@ MatMulOperator create_operator_matmul_clamp_qai8_qai8p8vsx4_qsu2cxp16vsx4sf32bi3
 MatMulOperator create_operator_matmul_clamp_qai8_qai8p8vsx4_qsu2cxp16vsx4sf32bi32_8vsx16vs_sme2_mopa_rhs_nxk() {
     MatMulOperator op{};
     op.name = "matmul_clamp_qai8_qai8p8vsx4_qsu2cxp16vsx4sf32bi32_8vsx16vs_sme2_mopa_rhs_nxk";
+    op.lut_mode = MatMulLutMode::DEFAULT_LUT;
     op.is_cpu_supported = cpu_has_sme2;
     op.is_shape_suitable = all_true<is_shape_suitable_lhs_x8p4vsx4_x8_sme, is_shape_suitable_rhs_qsu2cxp16vsx4sf32bi32>;
     op.supported_bias_mode_sets = {acc_bias_per_n};
@@ -1690,6 +1704,71 @@ MatMulOperator create_operator_matmul_clamp_bf16_qai8dxp4vsx4_qsi8cxp16vsx4_4vsx
     op.matmul = create_matmul_clamp_bf16_qai8dxp4vsx4_qsi8cxp16vsx4_4vsx16vs_sme2_mopa();
     return op;
 }
+
+/// Creates an operator for kai_matmul_clamp_f32_qai8dxp1x8_qsu2cxp4x8sf32bf32_i8p_1x4_neon_i8mm.
+MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1x8_qsu2cxp4x8sf32bf32_i8p_1x4_neon_i8mm() {
+    MatMulOperator op{};
+    op.name = "matmul_clamp_f32_qai8dxp1x8_qsu2cxp4x8sf32bf32_i8p_1x4_neon_i8mm";
+
+    op.is_cpu_supported = cpu_has_i8mm;
+    op.is_shape_suitable = all_true<   //
+        is_shape_suitable_lhs_vector,  //
+        is_shape_suitable_rhs_qsu2cxp4x8sf32bf32>;
+    op.supported_bias_mode_sets = {acc_bias_per_n};
+    op.clamp_mode = MatMulClampMode::OPTIONAL;
+
+    op.lhs_quant = quantization::qai8dx();
+    op.rhs_quant = quantization::qsi2cx();
+    op.bias_quant = std::nullopt;
+
+    op.lhs_dtype = DataType::FP32;
+    op.rhs_dtype = DataType::FP32;
+    op.bias_dtype = DataType::FP32;
+    op.acc_dtype = DataType::FP32;
+    op.dst_dtype = DataType::FP32;
+
+    op.lut_dtype = DataType::I8;
+    op.lut_size = size_t{1} << data_type_size_in_bits(DataType::U2);
+    op.lut_mode = MatMulLutMode::OPTIONAL_LUT_ARG;
+
+    op.pack_lhs = create_matmul_lhs_quant_pack_qai8dxp1x8_f32();
+    op.pack_rhs = create_matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon();
+    op.matmul = create_matmul_clamp_f32_qai8dxp1x8_qsu2cxp4x8sf32bf32_i8p_1x4_neon_i8mm();
+    return op;
+}
+
+/// Creates an operator for kai_matmul_clamp_f32_qai8dxp4x8_qsu2cxp4x8sf32bf32_i8p_4x4_neon_i8mm.
+MatMulOperator create_operator_matmul_clamp_f32_qai8dxp4x8_qsu2cxp4x8sf32bf32_i8p_4x4_neon_i8mm() {
+    MatMulOperator op{};
+    op.name = "matmul_clamp_f32_qai8dxp4x8_qsu2cxp4x8sf32bf32_i8p_4x4_neon_i8mm";
+
+    op.is_cpu_supported = cpu_has_i8mm;
+    op.is_shape_suitable = all_true<   //
+        is_shape_suitable_lhs_direct,  //
+        is_shape_suitable_rhs_qsu2cxp4x8sf32bf32>;
+    op.supported_bias_mode_sets = {acc_bias_per_n};
+    op.clamp_mode = MatMulClampMode::OPTIONAL;
+
+    op.lhs_quant = quantization::qai8dx();
+    op.rhs_quant = quantization::qsi2cx();
+    op.bias_quant = std::nullopt;
+
+    op.lhs_dtype = DataType::FP32;
+    op.rhs_dtype = DataType::FP32;
+    op.bias_dtype = DataType::FP32;
+    op.acc_dtype = DataType::FP32;
+    op.dst_dtype = DataType::FP32;
+
+    op.lut_dtype = DataType::I8;
+    op.lut_size = size_t{1} << data_type_size_in_bits(DataType::U2);
+    op.lut_mode = MatMulLutMode::OPTIONAL_LUT_ARG;
+
+    op.pack_lhs = create_matmul_lhs_quant_pack_qai8dxp4x8_f32();
+    op.pack_rhs = create_matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon();
+    op.matmul = create_matmul_clamp_f32_qai8dxp4x8_qsu2cxp4x8sf32bf32_i8p_4x4_neon_i8mm();
+    return op;
+}
+
 }  // namespace
 
 Span<const MatMulOperator> get_available_matmul_operators() {
@@ -1725,11 +1804,13 @@ Span<const MatMulOperator> get_available_matmul_operators() {
         create_operator_matmul_clamp_f32_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot(),
         create_operator_matmul_clamp_f32_qai8dxp1x8_qsi8cxp4x8_1x4_neon_dotprod(),
         create_operator_matmul_clamp_f32_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot(),
+        create_operator_matmul_clamp_f32_qai8dxp1x8_qsu2cxp4x8sf32bf32_i8p_1x4_neon_i8mm(),
         create_operator_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4c32p8x8s16s0sbf16bf32_8vsx8_sve_i8mm(),
         create_operator_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm(),
         create_operator_matmul_clamp_f32_qai8dxp4vsx4_qsi4c32p16vsx4_4vsx16vs_sme_mopa_rhs_kxn(),
         create_operator_matmul_clamp_f32_qai8dxp4vsx4_qsi4c32p16vsx4_4vsx16vs_sme_mopa_rhs_nxk(),
         create_operator_matmul_clamp_f32_qai8dxp4x8_qsi8cxp4x8_16x4_neon_i8mm(),
+        create_operator_matmul_clamp_f32_qai8dxp4x8_qsu2cxp4x8sf32bf32_i8p_4x4_neon_i8mm(),
         create_operator_matmul_clamp_f32_qai8dxp4x8sf32_qsi8cxp4vsx8sf32bf32_16x4vs_sve_i8mm(),
         create_operator_matmul_clamp_f32_qsi8d32p1x4_qai4c32p16vsx4s1s0sf16_1x16vs_sme2_dot(),
         create_operator_matmul_clamp_f32_qsi8d32p1x8sf16_qau4c32p8x8s16s0sf16_1x8_sve_dot(),
