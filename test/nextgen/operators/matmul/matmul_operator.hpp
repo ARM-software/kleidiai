@@ -28,6 +28,13 @@ enum class MatMulClampMode {
     REQUIRED,     ///< Clamping parameters are required.
 };
 
+/// Matrix multiplication lookup-table support.
+enum class MatMulLutMode {
+    UNSUPPORTED,       ///< No lookup table is used.
+    DEFAULT_LUT,       ///< Uses the kernel's default lookup table; no LUT argument is accepted.
+    OPTIONAL_LUT_ARG,  ///< Accepts a LUT argument if supplied; otherwise uses the default.
+};
+
 /// Source of bias quantization information.
 enum class MatMulBiasQuantInfoSource {
     DYNAMIC,                             ///< Bias quantization information is derived from the bias data.
@@ -43,6 +50,7 @@ struct MatMulOperator {
 
     std::vector<MatMulBiasModeSet> supported_bias_mode_sets;
     MatMulClampMode clamp_mode;
+    MatMulLutMode lut_mode = MatMulLutMode::UNSUPPORTED;
 
     /// Required alignment of the K dimension. Random shape generation snaps K to a multiple of
     /// this value before checking `is_shape_suitable`, so that operators requiring block-aligned
@@ -63,6 +71,8 @@ struct MatMulOperator {
     DataType dst_dtype;
     DataType ref_dtype = DataType::FP32;         ///< Data type used by the reference implementation.
     DataType dequant_dtype = DataType::UNKNOWN;  ///< Data type used for dequantized values and scale conversions.
+    DataType lut_dtype = DataType::UNKNOWN;      ///< Lookup-table element data type.
+    size_t lut_size = 0;                         ///< Number of lookup-table elements.
 
     std::optional<MatMulPackKernelPtr> pack_lhs;
     std::optional<MatMulPackKernelPtr> pack_rhs;

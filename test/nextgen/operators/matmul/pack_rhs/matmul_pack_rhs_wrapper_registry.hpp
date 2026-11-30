@@ -39,6 +39,9 @@ template <size_t BlockHeight, size_t BlockWidth>
 /// Creates a fixed-argument wrapper for kai_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0.
 [[nodiscard]] MatMulPackKernelPtr create_matmul_rhs_pack_nxk_qsi4c32p8x8_qsu4c32s1s0();
 
+/// Creates a wrapper for kai_matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon kernel.
+[[nodiscard]] MatMulPackKernelPtr create_matmul_pack_rhs_nxk_qsu2cxp4x8sf32bf32_qsu2cx_f32_f32_i8p_neon();
+
 /// Creates a wrapper for kai_rhs_pack_kxn_f32p2vlx1biasf32_f32_f32_sme kernel.
 [[nodiscard]] MatMulPackKernelPtr create_matmul_rhs_pack_kxn_f32p2vlx1biasf32_f32_f32_sme();
 
@@ -188,6 +191,10 @@ template <DataType DType>
 
 /// Checks if the portion produces non-empty RHS packing tiles for the QSI4CXP8X8S16S0SF32BF32 format.
 [[nodiscard]] bool is_shape_suitable_rhs_nxk_qsi4cxp8x8s16s0sf32bf32_qsu4cx(
+    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
+
+/// Checks if the shape and portion are supported by the qsu2cxp4x8sf32bf32 RHS packing kernel.
+[[nodiscard]] bool is_shape_suitable_rhs_qsu2cxp4x8sf32bf32(
     size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
 
 /// Checks if the portion produces non-empty RHS packing tiles for the SVE I8MM QAI8DXP/QSI4C32P operator.

@@ -18,6 +18,7 @@
 #include "test/common/buffer.hpp"
 #include "test/common/compare.hpp"
 #include "test/common/data_type.hpp"
+#include "test/common/int2.hpp"
 #include "test/common/int4.hpp"
 #include "test/common/memory.hpp"
 #include "test/common/round.hpp"
@@ -79,7 +80,7 @@ size_t Block2dRowFormat::compute_offset(Shape shape, Span<const size_t> indices)
 
     KAI_TEST_ASSERT(row % m_block_height == 0);
     KAI_TEST_ASSERT(col % m_block_width == 0);
-    KAI_TEST_ASSERT(m_interleave_width == 1 || col % (2 * m_interleave_width) == 0);
+    KAI_TEST_ASSERT(m_interleave_width == 1 || col % m_group_width == 0);
 
     const size_t block_row = row / m_block_height;
     const size_t block_col = col / m_block_width;
@@ -171,7 +172,7 @@ Buffer Block2dRowFormat::pack(Shape shape, Span<const Span<const std::byte>> buf
     const std::optional<double> pad_value =
         m_pad_right_same ? std::nullopt : std::optional<double>{m_pad_value.value_or(0)};
 
-    // Pad in logical coordinates before interleaving nibbles across block boundaries.
+    // Pads in logical coordinates before interleaving sub-byte values across block boundaries.
     Buffer reordered_buffer;
     size_t data_height = height;
     size_t data_width = width;
@@ -185,13 +186,17 @@ Buffer Block2dRowFormat::pack(Shape shape, Span<const Span<const std::byte>> buf
             m_block_height, data_width, data_width, pad_value, m_pad_bottom_first, height, width, padded_buffer,
             data_buffer);
         reordered_buffer = Buffer(padded_buffer.size(), 0);
+        const size_t values_per_byte = m_group_width / m_interleave_width;
         for (size_t row = 0; row < data_height; ++row) {
             const size_t src_row = m_pad_bottom_same ? std::min(row, height - 1) : row;
             for (size_t col = 0; col < data_width; ++col) {
-                const size_t group_width = 2 * m_interleave_width;
-                const size_t src_col =
-                    col / group_width * group_width + (col % group_width) / 2 + (col % 2) * m_interleave_width;
-                if (data_type_bits == 4) {
+                const size_t src_col = col / m_group_width * m_group_width + (col % m_group_width) / values_per_byte +
+                    (col % values_per_byte) * m_interleave_width;
+                if (data_type_bits == 2) {
+                    write_2d<UInt2>(
+                        reordered_buffer, data_width, row, col,
+                        read_2d<UInt2>(padded_buffer, data_width, src_row, src_col));
+                } else if (data_type_bits == 4) {
                     write_2d<Int4>(
                         reordered_buffer, data_width, row, col,
                         read_2d<Int4>(padded_buffer, data_width, src_row, src_col));
@@ -281,11 +286,11 @@ bool Block2dRowFormat::compare(
     KAI_TEST_ASSERT(tile_row + tile_height == height || (tile_row + tile_height) % m_block_height == 0);
     KAI_TEST_ASSERT(tile_col + tile_width == width || (tile_col + tile_width) % m_block_width == 0);
     if (m_interleave_width != 1) {
-        KAI_TEST_ASSERT(tile_col % (2 * m_interleave_width) == 0);
-        KAI_TEST_ASSERT(tile_col + tile_width == width || (tile_col + tile_width) % (2 * m_interleave_width) == 0);
+        KAI_TEST_ASSERT(tile_col % m_group_width == 0);
+        KAI_TEST_ASSERT(tile_col + tile_width == width || (tile_col + tile_width) % m_group_width == 0);
         // A final interleave group can contain right padding among its logical values.
         if (tile_col + tile_width == width) {
-            tile_width = round_up_multiple(width, 2 * m_interleave_width) - tile_col;
+            tile_width = round_up_multiple(width, m_group_width) - tile_col;
         }
     }
 

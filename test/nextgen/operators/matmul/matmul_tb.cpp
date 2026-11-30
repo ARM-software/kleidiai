@@ -39,6 +39,7 @@
 #include "test/nextgen/quantization/quantizer.hpp"
 #include "test/nextgen/reference/binary_elementwise.hpp"
 #include "test/nextgen/reference/cast.hpp"
+#include "test/nextgen/reference/lookup_table.hpp"
 #include "test/nextgen/reference/matmul.hpp"
 #include "test/nextgen/reference/reduce.hpp"
 #include "test/nextgen/reference/unary_elementwise.hpp"
@@ -51,13 +52,14 @@ namespace kai::test {
 
 MatMulTb::MatMulTb(
     size_t shape_m, size_t shape_n, size_t shape_k, MatMulBiasModeSet bias_modes, std::optional<float> clamp_keep_ratio,
-    const MatMulOperator* op) :
+    MatMulLutMode lut_mode, const MatMulOperator* op) :
     m_shape_m(shape_m),
     m_shape_n(shape_n),
     m_shape_k(shape_k),
     m_bias_modes(bias_modes),
     m_clamp_keep_ratio(clamp_keep_ratio),
     m_op(op),
+    m_lut_mode(lut_mode),
     m_tensors_required() {
     std::fill(m_tensors_required.begin(), m_tensors_required.end(), false);
 }
@@ -82,6 +84,7 @@ void MatMulTb::generate_test_data(Rng& rng) {
     // Generates the non-quantized inputs.
     generate_lhs_data(rng);
     generate_rhs_data(rng);
+    generate_rhs_lut_data(rng, false);
     generate_acc_bias_m_data(rng, false);
     generate_acc_bias_n_data(rng, false);
     generate_acc_scale_global_data(rng, false);
@@ -100,6 +103,7 @@ void MatMulTb::generate_test_data(Rng& rng) {
     quantize_rhs_t(false);
     compute_rhs_qdata(false);
     compute_rhs_t_qscale_mul_lhs_qscale_div_dst_qscale(false);
+    compute_rhs_t_qdata_sum(false);
     compute_rhs_t_qdata_sign(false);
     compute_rhs_t_qdata_sign_t(false);
     compute_rhs_t_qdata_sign_sum(false);
@@ -125,7 +129,11 @@ void MatMulTb::generate_test_data(Rng& rng) {
 }
 
 void MatMulTb::populate_config() {
-    get_tensor(MatMulSlot::CONFIG).set_value(MatMulConfig{m_bias_modes});
+    KAI_TEST_ASSERT_MSG(
+        m_lut_mode == m_op->lut_mode ||
+            (m_op->lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG && m_lut_mode == MatMulLutMode::DEFAULT_LUT),
+        "The operator does not support the selected lookup-table mode.");
+    get_tensor(MatMulSlot::CONFIG).set_value(MatMulConfig{m_bias_modes, m_lut_mode});
 }
 
 void MatMulTb::determine_required_tensors() {
@@ -211,6 +219,33 @@ void MatMulTb::generate_rhs_data(Rng& rng) {
                 fill_random(gen_shape, dtype, output, data_rng);
             }),
         uid);
+}
+
+void MatMulTb::generate_rhs_lut_data(Rng& rng, bool required) {
+    if (!required && !is_tensor_required(MatMulSlot::RHS_LUT_DATA)) {
+        return;
+    }
+
+    if (is_tensor_generated(MatMulSlot::RHS_LUT_DATA)) {
+        return;
+    }
+
+    KAI_TEST_ASSERT_MSG(m_op->lut_size > 0, "The lookup table must contain at least one element.");
+
+    const std::array shape{m_op->lut_size};
+    const Poly<Format> format(std::in_place_type<PlainFormat>, m_op->lut_dtype);
+    const auto seed = rng();
+    Rng data_rng(seed);
+    const auto fill_lut = [&](Span<const size_t> gen_shape, DataType dtype, Span<std::byte> output) {
+        fill_random(gen_shape, dtype, output, data_rng);
+    };
+    const std::string uid =
+        "fill_random(" + format->uid() + "," + std::to_string(seed) + ",{" + std::to_string(m_op->lut_size) + "})";
+
+    get_tensor(MatMulSlot::RHS_LUT_DATA)
+        .set_shape(shape)
+        .set_format(format)
+        .set_data(format->generate(shape, fill_lut), uid);
 }
 
 void MatMulTb::generate_acc_bias_m_data(Rng& rng, bool required) {
@@ -809,6 +844,8 @@ void MatMulTb::compute_acc_bias_n_qdata_minus_lhs_qzp_mul_rhs_t_qdata_row_sum(Rn
         return;
     }
 
+    KAI_TEST_ASSERT(get_tensor(MatMulSlot::RHS_LUT_DATA).data().empty());
+
     quantize_bias(rng, true);
     quantize_lhs(true);
     quantize_rhs_t(true);
@@ -898,6 +935,68 @@ void MatMulTb::compute_rhs_t_qdata_sign(bool required) {
         std::move(data), "change_signedness(" + std::string(rhs_t_qdata.id()) + ")");
 }
 
+Tensor MatMulTb::decode_rhs_lut(const Tensor& indices, const Tensor& table) {
+    DataType index_dtype = indices.format()->dtype();
+    Span<const std::byte> index_data = indices.data();
+    std::string index_id(indices.id());
+    Buffer unsigned_indices;
+    if (index_dtype == DataType::I2) {
+        unsigned_indices = make_change_signedness(index_dtype)(indices.shape(), index_data);
+        index_data = unsigned_indices;
+        index_dtype = DataType::U2;
+        index_id = "change_signedness(" + index_id + ")";
+    }
+    KAI_TEST_ASSERT(index_dtype == DataType::U2);
+
+    const LookupTableFn lookup_fn = make_table_lookup(index_dtype, table.format()->dtype());
+    Tensor result;
+    result.set_shape(indices.shape())
+        .set_format(make_poly<PlainFormat>(table.format()->dtype()))
+        .set_data(
+            lookup_fn(indices.shape(), index_data, table.data()),
+            "lookup_table(" + index_id + "," + std::string(table.id()) + ")");
+    return result;
+}
+
+void MatMulTb::compute_rhs_t_qdata_sum(bool required) {
+    if (!required && !is_tensor_required(MatMulSlot::RHS_T_QDATA_SUM)) {
+        return;
+    }
+
+    if (is_tensor_generated(MatMulSlot::RHS_T_QDATA_SUM)) {
+        return;
+    }
+
+    quantize_rhs_t(true);
+
+    const Tensor& rhs_t_qdata = get_tensor(MatMulSlot::RHS_T_QDATA);
+    const Tensor& rhs_lut_data = get_tensor(MatMulSlot::RHS_LUT_DATA);
+    Tensor& rhs_t_qdata_sum = get_tensor(MatMulSlot::RHS_T_QDATA_SUM);
+
+    const std::array rhs_t_shape = {m_shape_n, m_shape_k};
+    const std::array rhs_t_rowsum_shape = {m_shape_n};
+    DataType src_dtype = rhs_t_qdata.format()->dtype();
+    constexpr DataType dst_dtype = DataType::I32;
+
+    Tensor decoded_rhs_t_qdata;
+    Span<const std::byte> src_data = rhs_t_qdata.data();
+    std::string src_id(rhs_t_qdata.id());
+    if (is_tensor_required(MatMulSlot::RHS_LUT_DATA)) {
+        decoded_rhs_t_qdata = decode_rhs_lut(rhs_t_qdata, rhs_lut_data);
+        src_data = decoded_rhs_t_qdata.data();
+        src_dtype = decoded_rhs_t_qdata.format()->dtype();
+        src_id = decoded_rhs_t_qdata.id();
+    }
+
+    const ReduceFn fn = make_reduce_add(src_dtype, dst_dtype);
+    Buffer data = fn(1, rhs_t_shape, src_data);
+    const std::string id = "reduce_add(" + src_id + ")";
+
+    rhs_t_qdata_sum.set_shape(rhs_t_rowsum_shape)
+        .set_format(make_poly<PlainFormat>(dst_dtype))
+        .set_data(std::move(data), id);
+}
+
 void MatMulTb::compute_rhs_t_qdata_sign_sum(bool required) {
     if (!required && !is_tensor_required(MatMulSlot::RHS_T_QDATA_SIGN_SUM)) {
         return;
@@ -906,6 +1005,8 @@ void MatMulTb::compute_rhs_t_qdata_sign_sum(bool required) {
     if (is_tensor_generated(MatMulSlot::RHS_T_QDATA_SIGN_SUM)) {
         return;
     }
+
+    KAI_TEST_ASSERT(get_tensor(MatMulSlot::RHS_LUT_DATA).data().empty());
 
     compute_rhs_t_qdata_sign(true);
 
@@ -963,6 +1064,8 @@ void MatMulTb::compute_rhs_t_qdata_sign_sum_scaled(bool required) {
     if (is_tensor_generated(MatMulSlot::RHS_T_QDATA_SIGN_SUM_SCALED)) {
         return;
     }
+
+    KAI_TEST_ASSERT(get_tensor(MatMulSlot::RHS_LUT_DATA).data().empty());
 
     compute_rhs_t_qdata_sign(true);
     quantize_rhs_t(true);
@@ -1088,11 +1191,28 @@ void MatMulTb::compute_ref_acc_matmul_data(bool required) {
         const Tensor& rhs_t_qzp = get_tensor(MatMulSlot::RHS_T_QZP);
 
         const Quantizer& rhs_quant = *m_op->rhs_quant.value();
-        tmp_mm_rhs_t = rhs_quant.dequantize(
-            m_op->ref_dtype, {m_shape_n, m_shape_k}, rhs_t_qdata.data(), rhs_t_qscale.data(), rhs_t_qzp.data());
+        const Tensor& rhs_lut_data = get_tensor(MatMulSlot::RHS_LUT_DATA);
+        if (!is_tensor_required(MatMulSlot::RHS_LUT_DATA)) {
+            tmp_mm_rhs_t = rhs_quant.dequantize(
+                m_op->ref_dtype, {m_shape_n, m_shape_k}, rhs_t_qdata.data(), rhs_t_qscale.data(), rhs_t_qzp.data());
+            mm_rhs_id = "dequantize(" + rhs_quant.uid() + "," + std::string(rhs_t_qdata.id()) + ")";
+        } else {
+            const Shape rhs_t_qscale_shape = rhs_t_qscale.shape();
+            KAI_TEST_ASSERT(rhs_t_qscale_shape.size() == 2);
+            KAI_TEST_ASSERT(rhs_t_qscale.format()->dtype() == m_op->ref_dtype);
+
+            const Tensor decoded_rhs_t_qdata = decode_rhs_lut(rhs_t_qdata, rhs_lut_data);
+            const CastFn cast_fn = make_cast(decoded_rhs_t_qdata.format()->dtype(), m_op->ref_dtype);
+            const Buffer converted_rhs_t_qdata = cast_fn(decoded_rhs_t_qdata.shape(), decoded_rhs_t_qdata.data());
+            const BinaryElementwiseFn multiply_fn = make_multiply_2d(m_op->ref_dtype);
+            tmp_mm_rhs_t = multiply_fn(
+                m_shape_n, m_shape_k, converted_rhs_t_qdata, rhs_t_qscale_shape.at(0), rhs_t_qscale_shape.at(1),
+                rhs_t_qscale.data());
+            mm_rhs_id = "multiply(cast<" + data_type_uid(m_op->ref_dtype) + ">(" +
+                std::string(decoded_rhs_t_qdata.id()) + ")," + std::string(rhs_t_qscale.id()) + ")";
+        }
         mm_rhs_t_view = tmp_mm_rhs_t.view();
         mm_rhs_dtype = m_op->ref_dtype;
-        mm_rhs_id = "dequantize(" + rhs_quant.uid() + "," + std::string(rhs_t_qdata.id()) + ")";
     } else {
         compute_rhs_t_data(true);
         const Tensor& rhs_t_data = get_tensor(MatMulSlot::RHS_T_DATA);
@@ -1365,6 +1485,11 @@ Tensor& MatMulTb::get_tensor(MatMulSlot slot) {
 }
 
 DefaultMismatchHandler MatMulTb::make_mismatch_handler(DataType output_dtype) const {
+    if (m_lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG &&
+        m_tensors.at(as_idx(MatMulSlot::RHS_T_QDATA)).format()->dtype() == DataType::I2) {
+        return DefaultMismatchHandler(0, 0.02F, 0, 0.05F);
+    }
+
     if (m_op->dst_quant.has_value()) {
         return m_op->dst_quant.value()->make_mismatch_handler(
             m_op->acc_dtype, m_op->ref_dtype, m_op->ref_dtype, m_op->dequant_dtype);
