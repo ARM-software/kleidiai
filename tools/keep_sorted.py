@@ -9,6 +9,8 @@ Run without arguments to discover tracked core source/configuration files, or
 pass filenames for a targeted run. Region markers contain ``kai-keep-sorted-``
 followed by ``begin`` or ``end``, using any comment style.
 Use --check to report unsorted files without modifying them.
+Add ``md_table`` after ``begin`` to preserve the first two table rows and sort
+the remaining rows by their ``|``-separated cells, ignoring cell padding.
 Each line must be an independent entry: multiline entries, attached comments,
 and positional or order-dependent lists must remain outside marked regions.
 """
@@ -20,7 +22,7 @@ from pathlib import Path
 import utils.git as git_utils
 from utils.file_lists import gather_sortable_files
 
-MARKER = re.compile(r"kai-keep-sorted-(begin|end)")
+MARKER = re.compile(r"kai-keep-sorted-(begin|end)(?:[ \t]+(md_table)\b)?")
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -40,6 +42,25 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def sorted_md_table(lines: list[str]) -> list[str]:
+    """Sort table rows, preserving the header and surrounding blank lines."""
+    start = 0
+    end = len(lines)
+    while start < end and not lines[start].strip():
+        start += 1
+    while end > start and not lines[end - 1].strip():
+        end -= 1
+    start = min(start + 2, end)
+    return (
+        lines[:start]
+        + sorted(
+            lines[start:end],
+            key=lambda row: [cell.strip() for cell in row.split("|")],
+        )
+        + lines[end:]
+    )
+
+
 def sort_regions(content: str) -> str:
     """Sort complete lines, validating all markers before returning content."""
     lines = content.splitlines(keepends=True)
@@ -53,10 +74,16 @@ def sort_regions(content: str) -> str:
             if begin is not None:
                 raise ValueError(f"{index + 1}: nested {marker.group(0)}")
             begin = index
+            mode = marker.group(2)
         else:
             if begin is None:
                 raise ValueError(f"{index + 1}: unmatched {marker.group(0)}")
-            lines[begin + 1 : index] = sorted(lines[begin + 1 : index])
+            start = begin + 1
+            match mode:
+                case "md_table":
+                    lines[start:index] = sorted_md_table(lines[start:index])
+                case _:
+                    lines[start:index] = sorted(lines[start:index])
             begin = None
     if begin is not None:
         raise ValueError(
