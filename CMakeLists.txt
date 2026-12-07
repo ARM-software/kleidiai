@@ -8,7 +8,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(KleidiAI
-    VERSION 1.34.0
+    VERSION 1.35.0
     LANGUAGES C CXX
 )
 
