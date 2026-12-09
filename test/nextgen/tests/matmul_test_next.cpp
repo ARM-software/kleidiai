@@ -61,7 +61,7 @@ struct MatMulFixtureParams {
 
     /// Builds a descriptive name for these fixture parameters.
     ///
-    /// @return A unique name string used for test registration and caching.
+    /// @return A name string identifying the fixture within its operator suite.
     [[nodiscard]] std::string name() const {
         const std::string clamp_keep_ratio_name =
             clamp_keep_ratio.has_value() ? std::to_string(clamp_keep_ratio.value()) : "noclamp";
@@ -69,8 +69,7 @@ struct MatMulFixtureParams {
             ? ""
             : (lut_mode == MatMulLutMode::OPTIONAL_LUT_ARG ? ",lut=random" : ",lut=default");
 
-        return std::string(op->name) +                              //
-            ",m=" + std::to_string(shape_m) +                       //
+        return "m=" + std::to_string(shape_m) +                     //
             ",n=" + std::to_string(shape_n) +                       //
             ",k=" + std::to_string(shape_k) +                       //
             ",bias=" + matmul_bias_format_set_name(bias_formats) +  //
@@ -110,12 +109,12 @@ protected:
 
     /// Returns the cached test bench for this fixture, creating it if needed.
     ///
-    /// The test bench is keyed by the fixture name, and test data is generated
-    /// once per unique fixture to keep results deterministic.
+    /// The test bench is keyed by the operator and fixture names, and test data
+    /// is generated once per unique fixture to keep results deterministic.
     ///
     /// @return A reference to the cached test bench.
     [[nodiscard]] MatMulTb& test_bench() {
-        const std::string name = m_fixture_params.name();
+        const std::string name = std::string(m_fixture_params.op->name) + "," + m_fixture_params.name();
 
         // If the test has already been created, uses it.
         const auto it = test_benches.find(name);
@@ -439,7 +438,7 @@ void register_operator_test(
     }
 }
 
-/// Registers all MatMulNext tests with the test registry.
+/// Registers all MatMul operator tests with the test registry.
 const auto matmul_tests_setup = TestRegistry::register_setup([]() {
     const size_t num_shapes_per_op = TestConfig::Get().num_shapes();
     const auto output_portions = make_output_portions();
@@ -453,7 +452,7 @@ const auto matmul_tests_setup = TestRegistry::register_setup([]() {
             continue;
         }
 
-        const std::string test_suite_name = "MatMulNext";
+        const std::string test_suite_name = std::string(op.name);
         // Each operator has its own stream, independent of registration order.
         MatMulDistribution dist_ctx(op.name);
         BiasSelector bias_selector(op);

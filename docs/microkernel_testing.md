@@ -71,9 +71,10 @@ objects by value while using the common `Format` interface.
 
 ## Test flow overview
 
-`MatMulNext` is the matmul test suite registered in
-`test/nextgen/tests/matmul_test_next.cpp`.
-Its flow is:
+Matmul tests in `test/nextgen/tests/matmul_test_next.cpp` register one test
+suite per operator, using the operator's name as the suite name. Each suite
+checks the operator's packing, matmul, and partial output.
+The flow is:
 
 1. Enumerate available operators from `get_available_matmul_operators()`.
 1. Skip operators that current CPU doesn't support. This is checked by calling
@@ -339,16 +340,28 @@ CMake:
 ```bash
 cmake -S . -B build
 cmake --build build
-build/kleidiai_test --gtest_filter='MatMulNext*'
+build/kleidiai_test --gtest_filter='matmul_*'
 ```
 
 Bazel:
 
 ```bash
-bazelisk test //test:kleidiai_test --test_filter='MatMulNext*'
+bazelisk test //test:kleidiai_test --test_filter='matmul_*'
 ```
 
-`MatMulNext` is deterministic by default because the test harness uses a fixed
+To list the MatMul suites and their cases without running them:
+
+```bash
+build/kleidiai_test --gtest_list_tests --gtest_filter='matmul_*'
+```
+
+To run all cases for one operator, replace `<operator>` with its exact name:
+
+```bash
+build/kleidiai_test --gtest_filter='<operator>.*' --gtest_random_seed=42
+```
+
+The MatMul suites are deterministic by default because the test harness uses a fixed
 seed unless one is explicitly provided. When adding a new micro-kernel, do not
 stop at a single default-seed run; it is good practice to rerun the filtered
 tests with several explicit seeds to cover more generated shapes and values.
@@ -358,6 +371,6 @@ partial portions follow wrapper steps and typically still process full K.
 Examples:
 
 ```bash
-build/kleidiai_test --gtest_filter='MatMulNext*' --gtest_random_seed=<seed>
-bazelisk test //test:kleidiai_test --test_filter='MatMulNext*' --test_arg=--gtest_random_seed=<seed>
+build/kleidiai_test --gtest_filter='matmul_*' --gtest_random_seed=<seed>
+bazelisk test //test:kleidiai_test --test_filter='matmul_*' --test_arg=--gtest_random_seed=<seed>
 ```
