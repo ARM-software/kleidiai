@@ -128,6 +128,9 @@ if(MSVC)
         # kai-keep-sorted-end
         PROPERTIES LANGUAGE ASM_MARMASM)
 else()
+    # matmul.cpp is central to test execution time, always compile with `-O3`
+    set_source_files_properties(test/nextgen/reference/matmul.cpp PROPERTIES COMPILE_OPTIONS "-O3")
+
     set_source_files_properties(test/common/float16_asm.S PROPERTIES COMPILE_OPTIONS "-march=armv8.2-a+fp16${KLEIDIAI_INTERNAL_EXTRA_ARCH}")
     set_source_files_properties(test/common/bfloat16_asm.S PROPERTIES COMPILE_OPTIONS "-march=armv8.2-a+fp16+bf16${KLEIDIAI_INTERNAL_EXTRA_ARCH}")
 endif()
