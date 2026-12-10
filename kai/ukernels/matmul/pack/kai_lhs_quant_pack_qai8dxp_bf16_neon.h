@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: Copyright 2025 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2025-2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -59,7 +59,7 @@ size_t kai_get_lhs_packed_size_lhs_quant_pack_qai8dxp_bf16_neon(size_t m, size_t
 /// Run the micro-kernel to quantize and pack the LHS matrix.
 ///
 /// @param[in]  m           The number of output rows written.
-/// @param[in]  k           The number of channels. The common dimension of LHS & RHS. It must be multiple of 8.
+/// @param[in]  k           The number of channels. The common dimension of LHS & RHS.
 /// @param[in]  mr          The number of M rows to interleave on the same output row.
 /// @param[in]  kr          The number of columns loaded in the single inner most loop of the matmul micro-kernel.
 /// @param[in]  sr          The number of kr splits. It can be 1 (no splits) up to kr.
