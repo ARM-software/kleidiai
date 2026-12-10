@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: Copyright 2024-2025 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2024-2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -64,6 +64,9 @@ size_t kai_get_lhs_packed_size_lhs_quant_pack_qsi8d32p_f32(
 void kai_run_lhs_quant_pack_qsi8d32p_f32(
     size_t m, size_t k, size_t bl, size_t mr, size_t kr, size_t sr, size_t m_idx_start, const float* lhs,
     size_t lhs_stride, void* lhs_packed) {
+    KAI_ASSUME(bl > 0);
+    KAI_ASSUME((bl % 32) == 0);
+
     if (m == 0) {
         return;
     }
@@ -80,7 +83,7 @@ void kai_run_lhs_quant_pack_qsi8d32p_f32(
         for (size_t b = 0; b < num_blocks_per_row; ++b) {
             float abs_max = 0.0F;
 
-            const size_t dst_x = ((row_idx + m_idx_start) % mr);
+            const size_t dst_row_slot = (row_idx + m_idx_start) % mr;
             int8_t* dst_ptr = (int8_t*)lhs_packed + (b * mr) * num_bytes_per_block;
 
             for (size_t idx_v = 0; idx_v < bl; ++idx_v) {
@@ -92,26 +95,27 @@ void kai_run_lhs_quant_pack_qsi8d32p_f32(
             const float scale = abs_max / ((1 << 7) - 1);
             const float rep_scale = scale ? 1.0F / scale : 0.0F;
 
-            *((uint16_t*)(dst_ptr + dst_x * kai_num_bytes_multiplier)) = kai_cast_f16_f32(scale);
+            *((uint16_t*)(dst_ptr + dst_row_slot * kai_num_bytes_multiplier)) = kai_cast_f16_f32(scale);
             dst_ptr += mr * kai_num_bytes_multiplier;
 
-            dst_ptr += dst_x * k_block_len * sizeof(int8_t);
-
-            // Quantize and pack the block
+            // Quantize and pack the block in chunks
             for (size_t k_idx = 0; k_idx < bl; k_idx += k_block_len) {
-                for (size_t k_block_idx = 0; k_block_idx < k_block_len; ++k_block_idx) {
-                    // Clamp at the last valid k-index
-                    const size_t k_idx_start = KAI_MIN(k_idx + k_block_idx, k - 1);
+                // Prepare destination, and chunk size. Final chunk is shorter
+                // and packs values closer together.
+                const size_t chunk_len = KAI_MIN(k_block_len, bl - k_idx);
+                const size_t chunk_group_offset = mr * k_idx;
+                const size_t row_slot_offset = dst_row_slot * chunk_len;
+                int8_t* dst_chunk = dst_ptr + chunk_group_offset + row_slot_offset;
 
-                    const float src0_0 = *(src_ptr + k_idx_start);
+                // Quantize and pack one chunk, of size `chunk_len`
+                for (size_t k_block_idx = 0; k_block_idx < chunk_len; ++k_block_idx) {
+                    const float src0_0 = src_ptr[k_idx + k_block_idx];
 
                     // Scale the values
-                    int32_t v0_s32 = (int32_t)(roundf(src0_0 * rep_scale));
+                    int32_t v0_s32 = (int32_t)roundf(src0_0 * rep_scale);
 
-                    *dst_ptr = (int8_t)v0_s32;
-                    dst_ptr += sizeof(int8_t);
+                    dst_chunk[k_block_idx] = (int8_t)v0_s32;
                 }
-                dst_ptr += (mr - 1) * k_block_len * sizeof(int8_t);
             }
 
             src_ptr += bl;
