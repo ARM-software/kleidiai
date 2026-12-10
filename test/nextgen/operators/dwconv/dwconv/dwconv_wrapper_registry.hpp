@@ -4,6 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
+// File conventions:
+// Function declarations should be kept sorted
+
 #pragma once
 
 #include <cstddef>

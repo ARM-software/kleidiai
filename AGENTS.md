@@ -51,6 +51,7 @@ testing on different hardware configurations.
 
 ## Working Notes for Agents
 
+- Before changing a file, read its `File conventions:` comment, if present.
 - Typical flow: pack LHS → pack RHS → invoke matmul kernel.
 
 ## Development and Review Checklist

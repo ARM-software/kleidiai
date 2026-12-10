@@ -4,6 +4,24 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
+// File conventions:
+// Wrapper factory functions are named `create_<micro-kernel name>`. Factory
+// functions are named after the wrapped kernel. Factory function constructs
+// a wrapper with:
+// - The micro-kernel name, interface, and configuration.
+// - Lines in the wrapper creation should not wrap, use helper declarations
+// - Each line in the wrapper creation should be annotated using trailing `//`
+// - Shared formats from `formats.hpp`.
+// - Shared quantizers from `matmul_quantizations.hpp`, where needed.
+// - Each factory function must be self-contained, do not call shared create
+//   functions
+// - The factory function name should reflect the wrapper created. F ex block
+//   size, VL and/or VS usage should match.
+//
+// Shape checking functions should use `portion_non_empty`. Kernels that
+// implement the struct based API should be checked with
+// `is_shape_suitable_lhs_uker_api`
+
 #include "test/nextgen/operators/imatmul/pack_lhs/imatmul_pack_lhs_wrapper_registry.hpp"
 
 #include <cstddef>

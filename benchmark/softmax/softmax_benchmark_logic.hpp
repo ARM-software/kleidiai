@@ -4,6 +4,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
+// File conventions:
+// The logic in this file should not make assumptions about micro-kernel API.
+// Only interact with `SoftmaxRunner`. Do not modify this file when adding new
+// kernel unless the new micro-kernel _fundamentally_ changes how softmax
+// micro-kernels operate.
+
 #pragma once
 
 #include <cstddef>

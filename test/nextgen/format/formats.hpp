@@ -8,6 +8,15 @@
 
 #pragma once
 
+// File conventions:
+// Format factory functions are named using same rules as micro-kernels. Each
+// factory function takes no run-time arguments. Template arguments are limited
+// to:
+// - `DataType` - for functions that are type agnostic. `x8`, `x16`, `x32`
+//   must check that provided type has correct `data_type_size_in_bits()`
+// - `BlockLenght`, `BlockWidth` - Either none or both. BlockLength is expanded
+//   using `get_block_dimension()`
+
 #include <array>
 #include <cstddef>
 #include <optional>
