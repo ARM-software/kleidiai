@@ -12,6 +12,9 @@ KleidiAI follows the [Semantic Versioning](https://semver.org/) specification fo
 
 ## Upcoming Release
 
+- Documentation
+  - Contribution policy updates to specify requirements for contribution.
+
 ## v1.35.0
 
 - New Advanced SIMD micro-kernels:

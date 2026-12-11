@@ -6,11 +6,11 @@
 
 # Contribution Guidelines
 
-This purpose of this document is to describe how to contribute to Arm® KleidiAI™ and
-define what is expected from a contribution. It does not cover every corner case;
-the policy will evolve over time.
+These guidelines explain how to contribute to Arm® KleidiAI™, what contributors
+should include, and how maintainers review contributions. The guidelines will
+evolve as new situations arise.
 
-# Before you start
+# Before starting work
 
 Before starting non-trivial work, please read:
 
@@ -18,30 +18,35 @@ Before starting non-trivial work, please read:
   requirements, and support expectations.
 - [docs/README.md](docs/README.md) for the documentation hub, examples, and
   repository layout.
-- [kai/ukernels/matmul/README.md](kai/ukernels/matmul/README.md) for matmul
-  micro-kernel naming and layout rules.
-- [docs/microkernel_testing.md](docs/microkernel_testing.md) for adding a
-  micro-kernel to the NextGen test suite.
-- [benchmark/README.md](benchmark/README.md) for benchmark build and usage.
 
-Reach out to the maintainers by creating a new issue on the official [KleidiAI
-GitLab](https://gitlab.arm.com/kleidi/kleidiai) before investing significant
-time in:
+## Contribution types
 
-- New micro-kernels.
-- New public APIs.
-- Large rewrites, broad refactors, or changes that alter established
-  micro-kernel behavior.
+A contribution fits in one of the following types
 
-## Accepted contributions
+- `feat`  : Feature addition. Typically a new micro-kernel.
+- `fix`   : Fixing something that is incorrect. Typically bug-fixes.
+- `chore` : follow-ups, improvements, administrative changes.
+- `docs`  : Documentation updates
+- `major` : Non-backward compatible changes to public API.
 
-The following areas are generally suitable for external contributions:
+This is specified in the Merge Request's(MR) title.
 
-- New micro-kernels
-- Bug fixes
-- Example improvements and new examples that demonstrate supported usage.
-- Build-system fixes for supported build systems.
-- Test and benchmark improvements that follow the existing framework.
+## Guidance by contribution type
+
+Contributors should use Table 1 to assess planned changes before starting work.
+
+**Table 1. Guidance by contribution type**
+
+| Type of MR | What to include | Rationale |
+|---|---|---|
+| `feat`       | Open an [issue](https://gitlab.arm.com/kleidi/kleidiai/-/work_items) in GitLab explaining the motivation. Name the model and framework if they can be shared. | Identify duplicate work and give feedback before implementation starts. |
+| `fix`        | Open an issue with a reproducer. If applicable, state whether the failure occurred during a model run. | Triage according to severity. For e.g, an out-of-bounds write or a failure observed in a framework has a higher priority than a theoretical corner case. |
+| `chore`      | Explain why the change matters for a specific model, framework and hardware platform in the MR comment section. | The context helps maintainers triage the MR. |
+| `docs`       | | Maintainers reject trivial fixes. |
+| `major`      | Open an issue explaining why the breaking API change is needed. | Provide feedback before starting work. |
+
+The common thread is to focus on real-world models and frameworks where the MR
+adds value.
 
 ## Rejected contributions
 
@@ -56,7 +61,6 @@ KleidiAI does not accept contributions that add support for:
 - AArch32 execution state.
 - Unsupported operating systems, compiler families, or build systems unless
   maintainers have agreed to expand the support policy.
-- Breaking changes to the public API.
 
 # General contribution requirements
 
@@ -71,16 +75,20 @@ All contributions must:
 - Update relevant documentation.
 - Include appropriate updates to `CHANGELOG.md`.
 
-For contributions, a Developer Certificate of Origin (DCO) is required to
-certify origin. The process is managed by
+## Developer Certificate of Origin (DCO)
+
+For contributions, a DCO is required to certify origin. The process is managed by
 [DCO v1.1](https://developercertificate.org/).
 
 The agreement to the DCO is indicated by a `Signed-off-by` line in the commit
-message using your real name and email address:
+message using a human submitter's real name and an email address where they can
+be reached:
 
 ```text
 Signed-off-by: Name <name@example.com>
 ```
+
+## Copyright
 
 Contributors are responsible for ensuring their copyright notices are correct.
 Third party contributors should add their own copyright notice applicable to
@@ -95,37 +103,6 @@ Do not contribute code with unclear provenance and do not include code copied
 from licenses that are incompatible with KleidiAI distribution. Disclose
 third-party sources in the merge request.
 
-# Micro-kernel contributions
-
-Discuss new micro-kernels with maintainers before implementation. The discussion
-should cover:
-
-- The operation and data formats.
-- The target architecture feature or microarchitecture.
-- Expected integration use case.
-- Expected performance benefit.
-- Whether the micro-kernel needs to expand the public API.
-- Required packing micro-kernels.
-- Test, benchmark, and documentation requirements.
-
-New micro-kernels must:
-
-- Follow the established naming convention or explicitly justify an extension to
-  it. See [micro-kernel naming grammar](docs/microkernel_names.md) for details.
-- Use the [current micro-kernel API](kai/ukernels/matmul/kai_matmul.h) style
-  unless maintainers explicitly agree to a different interface.
-- Provide matching interface headers where required.
-- Preserve public symbol naming consistency.
-- Use ACLE feature test macros for CPU-feature-dependent code where applicable.
-- Maintain the advertised behavior, including clamp behavior and partial-output
-  behavior.
-- Be tested using the NextGen test framework described in
-  [docs/microkernel_testing.md](docs/microkernel_testing.md). New micro-kernels
-  do not need duplicate coverage in the legacy test framework.
-- Include benchmark test.
-- Be added to the micro-kernel tables in [docs/microkernel_tables.md](docs/microkernel_tables.md).
-  Note that this only applies to micro-kernels that are made available through the public API.
-
 # Getting access and submitting a merge request
 
 Contributions are submitted as GitLab merge requests (MR). The process to submit a MR is:
@@ -136,7 +113,7 @@ Contributions are submitted as GitLab merge requests (MR). The process to submit
 1. Fork the KleidiAI repository.
 1. Make the smallest coherent change that solves the problem.
 1. Run the relevant tests locally and fix any issues.
-1. Push the patch-set to your forked repository.
+1. Push the patch-set to the forked repository.
 1. Submit a MR on the official KleidiAI GitLab repository with a clear description.
 
 The MR title and description must comply with:
@@ -164,6 +141,51 @@ Contributions coming from forked repositories should wait for a maintainer to
 trigger the CI pipeline. Only project maintainers have permission to trigger
 pipelines on external contributions.
 
+## First-time contributors
+
+First time contributors can have only one open MR. This helps a contributor learn
+the merge process while keeping the open MRs manageable for the maintainers.
+
+## Beyond the first merge
+
+Once the first MR is merged, there is currently no limit on the number of open MRs.
+Continue to follow the [guidance by contribution type](#guidance-by-contribution-type)
+and the [review and acceptance process](#review-and-acceptance-process).
+
+# Micro-kernel contributions
+
+Discuss new micro-kernels with maintainers in a GitLab issue before
+implementation. See [Table 1](#guidance-by-contribution-type). The discussion
+should cover:
+
+- The operation and data formats.
+- The target architecture feature or microarchitecture.
+- Expected integration use case.
+- Expected performance benefit.
+- Whether the micro-kernel needs to expand the public API.
+- Required packing micro-kernels.
+- Test, benchmark, and documentation requirements.
+
+New micro-kernels must:
+
+- Follow the established naming convention or explicitly justify an extension to
+  it. See [micro-kernel naming grammar](docs/microkernel_names.md) for details.
+  For matmul-specific naming and layout rules, see the
+  [matmul micro-kernel guide](kai/ukernels/matmul/README.md).
+- Use the [current micro-kernel API](kai/ukernels/matmul/kai_matmul.h) style
+  unless maintainers explicitly agree to a different interface.
+- Provide matching interface headers where required.
+- Preserve public symbol naming consistency.
+- Use ACLE feature test macros for CPU-feature-dependent code where applicable.
+- Maintain the advertised behavior, including clamp behavior and partial-output
+  behavior.
+- Be tested using the NextGen test framework. See
+  [Testing requirements](#testing-requirements). New micro-kernels
+  do not need duplicate coverage in the legacy test framework.
+- Include benchmark test.
+- Be added to the micro-kernel tables in [docs/microkernel_tables.md](docs/microkernel_tables.md).
+  Note that this only applies to micro-kernels that are made available through the public API.
+
 # Testing requirements
 
 Never skip tests unless there is a clear unavoidable reason.
@@ -180,9 +202,10 @@ build/kleidiai_test
 bazelisk test //test:kleidiai_test
 ```
 
-The NextGen test framework uses deterministic seeds by default. For new
-micro-kernels, run with several explicit seeds to cover more generated
-shapes and values.
+See the [NextGen testing guide](docs/microkernel_testing.md) for how to add a
+micro-kernel to the test suite. The framework uses deterministic seeds by
+default. For new micro-kernels, run with several explicit seeds to cover more
+generated shapes and values.
 
 # Benchmarking and performance evidence
 
@@ -214,17 +237,8 @@ micro-kernel. Examples of when this is needed is when the contribution adds:
 - A new operator flow not covered by existing examples.
 - A new public API that is not self-explanatory from existing documentation.
 
-Before adding new explanatory text, check whether existing documentation can be
-referenced instead:
-
-- [docs/README.md](docs/README.md) for the documentation hub and example list.
-- [kai/ukernels/matmul/pack/README.md](kai/ukernels/matmul/pack/README.md) for
-  matmul packing.
-- [kai/ukernels/matmul/README.md](kai/ukernels/matmul/README.md) for matmul
-  naming and layout.
-- [docs/microkernel_testing.md](docs/microkernel_testing.md) for NextGen
-  testing.
-- [benchmark/README.md](benchmark/README.md) for benchmark usage.
+Before adding new explanatory text, contributors should check for existing
+material to reference.
 
 # Pre-commit checks
 
@@ -268,10 +282,18 @@ files or change build behavior must keep both build systems up to date.
 
 # Review and acceptance process
 
-Once a MR is uploaded, the KleidiAI maintainers will review it and trigger the
-CI pipeline. Maintainers review merge requests for:
+## How maintainers triage and review
 
-- Project fit.
+Maintainers use [Table 1](#guidance-by-contribution-type) to triage MRs.
+Maintainers may reject an MR or apply the `future` label to indicate lower
+review priority. After 60 days of inactivity for any MR, it can be
+automatically closed. Contributors should leave a comment requesting a review
+if their MR is inactive.
+
+Once an MR is in review, maintainers trigger the CI pipeline and review the MR
+for the following:
+
+- Follows the agreed scope, where applicable.
 - Code maintainability.
 - Correctness and API behavior.
 - Test coverage.
