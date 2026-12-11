@@ -123,16 +123,11 @@ template <DataType DType>
 /// Creates a wrapper for kai_rhs_pack_nxk_qsi8cxp_qsi8cx_neon kernel with NR = 16vs and KR = 4.
 [[nodiscard]] MatMulPackKernelPtr create_matmul_rhs_pack_nxk_qsi8cxp16vsx4_qsi8cx_neon();
 
-/// Checks if the portion produces non-empty RHS packing tiles for the qai8dxp1x4/qsi8cxp8x4 matmul operator.
-[[nodiscard]] bool is_shape_suitable_rhs_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot(
-    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
-
-/// Checks if the portion produces non-empty RHS packing tiles for the qai8dxp1x4/qsi8cxp32x4 matmul operator.
-[[nodiscard]] bool is_shape_suitable_rhs_qai8dxp1x4_qsi8cxp32x4_1x32_sve_dot(
-    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
-
-/// Checks if the portion produces non-empty RHS packing tiles for the qai8dxp1x8/qsi8cxp8x8 matmul operator.
-[[nodiscard]] bool is_shape_suitable_rhs_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot(
+/// Checks if the portion produces non-empty RHS packing tiles for the nxk_qsi8cxp_qsi8cx_neon packer.
+///
+/// @tparam NR The packed panel width, as an integer or a function returning it.
+template <auto NR>
+[[nodiscard]] bool is_shape_suitable_rhs_pack_nxk_qsi8cxp_qsi8cx_neon(
     size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
 
 /// Checks if the portion produces non-empty RHS packing tiles for the x16p4vsx2 KxN matmul operator.
@@ -188,20 +183,11 @@ template <DataType DType>
 [[nodiscard]] bool is_shape_suitable_rhs_qsu2cxp16vsx4sf32bi32(
     size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
 
-/// Checks if the portion produces non-empty RHS packing tiles for the qai8dxp1vlx8/qsi4cxp4vlx8 matmul operator.
-[[nodiscard]] bool is_shape_suitable_rhs_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa(
-    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
-
-/// Checks if the portion produces non-empty RHS packing tiles for the per-channel INT8 operator.
-[[nodiscard]] bool is_shape_suitable_rhs_qai8dxp1vlx4_qsi8cxp4vlx4_1vlx4vl_sme2_mopa(
-    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
-
-/// Checks if the portion produces non-empty RHS packing tiles for the qai8dxp1vlx8/qsi4cxp4vlx8 matmul operator.
-[[nodiscard]] bool is_shape_suitable_rhs_qai8dxp1vlx4_qsi4cxp4vlx4_1vlx4vl_sme_mopa(
-    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
-
-/// Checks if the portion produces non-empty RHS packing tiles for the qai8dxp1x4/qsi4cxp4vlx4 matmul operator.
-[[nodiscard]] bool is_shape_suitable_rhs_qai8dxp1x4_qsi4cxp4vlx4_1x4vl_sme2_sdot(
+/// Checks if the portion produces non-empty RHS packing tiles for the nxk_qsi4cxps1s0_qsu4cxs1s0_neon packer.
+///
+/// @tparam NR The packed panel width, as an integer or a function returning it.
+template <auto NR>
+[[nodiscard]] bool is_shape_suitable_rhs_pack_nxk_qsi4cxps1s0_qsu4cxs1s0_neon(
     size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
 
 /// Checks if the portion produces non-empty RHS packing tiles for the QSI4CXP8X8S16S0SF32BF32 format.

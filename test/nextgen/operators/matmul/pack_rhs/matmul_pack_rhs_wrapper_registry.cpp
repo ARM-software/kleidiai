@@ -26,18 +26,12 @@
 
 #include "test/nextgen/operators/matmul/pack_rhs/matmul_pack_rhs_wrapper_registry.hpp"
 
-#include <array>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
-#include "kai/ukernels/matmul/kai_matmul.h"
 #include "kai/ukernels/matmul/kai_matmul_pack_rhs.h"
-#include "kai/ukernels/matmul/matmul_clamp_f32_qai8dxp_qsi4cxp/kai_matmul_clamp_f32_qai8dxp1vlx4_qsi4cxp4vlx4_1vlx4vl_sme_mopa.h"
-#include "kai/ukernels/matmul/matmul_clamp_f32_qai8dxp_qsi4cxp/kai_matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa.h"
-#include "kai/ukernels/matmul/matmul_clamp_f32_qai8dxp_qsi4cxp/kai_matmul_clamp_f32_qai8dxp1x4_qsi4cxp4vlx4_1x4vl_sme2_sdot.h"
-#include "kai/ukernels/matmul/matmul_clamp_f32_qai8dxp_qsi8cxp/kai_matmul_clamp_f32_qai8dxp1vlx4_qsi8cxp4vlx4_1vlx4vl_sme2_mopa.h"
 #include "kai/ukernels/matmul/pack/kai_rhs_pack_kxn_f32p2vlx1biasf32_f32_f32_sme.h"
 #include "kai/ukernels/matmul/pack/kai_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0.h"
 #include "kai/ukernels/matmul/pack/kai_rhs_pack_nxk_qsi4cxp_qs4cxs1s0.h"
@@ -45,8 +39,6 @@
 #include "kai/ukernels/matmul/pack/kai_rhs_pack_nxk_qsi8cxp_qsi8cx_neon.h"
 #include "test/common/data_type.hpp"
 #include "test/common/sve.hpp"
-#include "test/nextgen/common/poly.hpp"
-#include "test/nextgen/format/block2d_row_format.hpp"
 #include "test/nextgen/format/formats.hpp"
 #include "test/nextgen/operators/matmul/matmul_pack_args.hpp"
 #include "test/nextgen/operators/matmul/pack_rhs/matmul_pack_rhs_blockwise_quant_trailing_scale_wrapper.hpp"
@@ -87,68 +79,29 @@ bool is_shape_suitable_rhs_uker_api(
 
 }  // namespace
 
-bool is_shape_suitable_rhs_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot(
+template <auto NR>
+bool is_shape_suitable_rhs_pack_nxk_qsi8cxp_qsi8cx_neon(
     [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
     if (shape_n == 0 || shape_k == 0) {
         return false;
     }
 
-    const auto api = kai_matmul_clamp_f32_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot();
-    const kai_matmul_uker_config config{};
-    const size_t nr = api.get_step(&config).n;
+    const size_t nr = get_block_dimension<NR>();
     const size_t rhs_n_step = kai_get_n_step_rhs_pack_nxk_qsi8cxp_qsi8cx_neon(nr);
 
     return portion_non_empty(shape_n, shape_k, rhs_n_step, shape_k, portion);
 }
 
-bool is_shape_suitable_rhs_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot(
+template <auto NR>
+bool is_shape_suitable_rhs_pack_nxk_qsi4cxps1s0_qsu4cxs1s0_neon(
     [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
     if (shape_n == 0 || shape_k == 0) {
         return false;
     }
 
-    const auto api = kai_matmul_clamp_f32_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot();
-    const kai_matmul_uker_config config{};
-    const size_t nr = api.get_step(&config).n;
-    const size_t rhs_n_step = kai_get_n_step_rhs_pack_nxk_qsi8cxp_qsi8cx_neon(nr);
-
-    return portion_non_empty(shape_n, shape_k, rhs_n_step, shape_k, portion);
-}
-
-bool is_shape_suitable_rhs_qai8dxp1x4_qsi8cxp32x4_1x32_sve_dot(
-    [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
-    if (shape_n == 0 || shape_k == 0) {
-        return false;
-    }
-
-    const auto api = kai_matmul_clamp_f32_qai8dxp1x4_qsi8cxp32x4_1x32_sve_dot();
-    const kai_matmul_uker_config config{};
-    const size_t nr = api.get_step(&config).n;
-    const size_t rhs_n_step = kai_get_n_step_rhs_pack_nxk_qsi8cxp_qsi8cx_neon(nr);
-
-    return portion_non_empty(shape_n, shape_k, rhs_n_step, shape_k, portion);
-}
-
-bool is_shape_suitable_rhs_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa(
-    [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
-    if (shape_n == 0 || shape_k == 0) {
-        return false;
-    }
-
-    const size_t nr = kai_get_nr_matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa();
+    const size_t nr = get_block_dimension<NR>();
     const size_t rhs_n_step = kai_get_n_step_rhs_pack_nxk_qsi4cxps1s0_qsu4cxs1s0_neon(nr);
 
-    return portion_non_empty(shape_n, shape_k, rhs_n_step, shape_k, portion);
-}
-
-bool is_shape_suitable_rhs_qai8dxp1vlx4_qsi8cxp4vlx4_1vlx4vl_sme2_mopa(
-    [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
-    if (shape_n == 0 || shape_k == 0) {
-        return false;
-    }
-
-    const size_t nr = kai_get_nr_matmul_clamp_f32_qai8dxp1vlx4_qsi8cxp4vlx4_1vlx4vl_sme2_mopa();
-    const size_t rhs_n_step = kai_get_n_step_rhs_pack_nxk_qsi8cxp_qsi8cx_neon(nr);
     return portion_non_empty(shape_n, shape_k, rhs_n_step, shape_k, portion);
 }
 
@@ -162,30 +115,6 @@ bool is_shape_suitable_rhs_qsu2cxp16vsx4sf32bi32(
     [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
     return is_shape_suitable_rhs_uker_api(
         shape_n, shape_k, portion, kai_matmul_pack_rhs_kxn_qsu2cxp16vsx4sf32bi32_qsu2cx_f32_i32_sme());
-}
-
-bool is_shape_suitable_rhs_qai8dxp1vlx4_qsi4cxp4vlx4_1vlx4vl_sme_mopa(
-    [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
-    if (shape_n == 0 || shape_k == 0) {
-        return false;
-    }
-
-    const size_t nr = kai_get_nr_matmul_clamp_f32_qai8dxp1vlx4_qsi4cxp4vlx4_1vlx4vl_sme_mopa();
-    const size_t rhs_n_step = kai_get_n_step_rhs_pack_nxk_qsi4cxps1s0_qsu4cxs1s0_neon(nr);
-
-    return portion_non_empty(shape_n, shape_k, rhs_n_step, shape_k, portion);
-}
-
-bool is_shape_suitable_rhs_qai8dxp1x4_qsi4cxp4vlx4_1x4vl_sme2_sdot(
-    [[maybe_unused]] size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion) {
-    if (shape_n == 0 || shape_k == 0) {
-        return false;
-    }
-
-    const size_t nr = kai_get_nr_matmul_clamp_f32_qai8dxp1x4_qsi4cxp4vlx4_1x4vl_sme2_sdot();
-    const size_t rhs_n_step = kai_get_n_step_rhs_pack_nxk_qsi4cxps1s0_qsu4cxs1s0_neon(nr);
-
-    return portion_non_empty(shape_n, shape_k, rhs_n_step, shape_k, portion);
 }
 
 bool is_shape_suitable_rhs_qsu2cxp4x8sf32bf32(
@@ -1052,6 +981,15 @@ MatMulPackKernelPtr create_matmul_rhs_pack_nxk_qsi4cxp4vlx4s16s0sf32bf32_qsu4cx(
         16,                                                      // sum multiplier
         pack_args);                                              // pack args
 }
+
+template bool is_shape_suitable_rhs_pack_nxk_qsi8cxp_qsi8cx_neon<8>(
+    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
+template bool is_shape_suitable_rhs_pack_nxk_qsi8cxp_qsi8cx_neon<32>(
+    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
+template bool is_shape_suitable_rhs_pack_nxk_qsi4cxps1s0_qsu4cxs1s0_neon<sme::VL<4>>(
+    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
+template bool is_shape_suitable_rhs_pack_nxk_qsi8cxp_qsi8cx_neon<sme::VL<4>>(
+    size_t shape_m, size_t shape_n, size_t shape_k, const MatrixPortion& portion);
 
 template MatMulPackKernelPtr create_matmul_rhs_pack_nxk_qsi4c32ps4s0sf16_qsu4c32s16s0_neon<sme::VS<16>>();
 template MatMulPackKernelPtr create_matmul_rhs_pack_nxk_qsi8cxp_qsi8cx_neon<4, 8>();
