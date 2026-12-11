@@ -21,10 +21,12 @@ grammar rules:
 
 ### Common Name Shapes
 
-- LHS packing micro-kernels are named `kai_lhs_pack_<output>_<input>_<description>`.
-- RHS packing micro-kernels are named `kai_rhs_pack_<orientation>_<output>_<inputs>_<description>`.
+- Matmul LHS packing micro-kernels are named `kai_matmul_pack_lhs[_<orientation>]_<output>_<input>_<description>`. The optional orientation is `mxk` or `kxm`.
+- Matmul RHS packing micro-kernels are named `kai_matmul_pack_rhs_<orientation>_<output>_<inputs>_<description>`. The orientation is `kxn` or `nxk`.
+- Indirect matmul packing micro-kernels use `kai_imatmul_pack_` with the same operand and layout suffixes.
 - Matmul compute micro-kernels are named `kai_<operation>_<output>_<LHS input>_<RHS input>_<description>`.
 - Depthwise convolution micro-kernels are named with the depthwise operation, buffers, filter, stride, output block, SIMD engine, and optional instruction.
+- Depthwise RHS packing micro-kernels are named `kai_dwconv_pack_rhs_<orientation>_<output>_<inputs>_<engine>`.
 - Softmax micro-kernels are named `kai_<operation>_<output>_<input>_<dimensions>_<description>`.
 
 For matmul-family compute micro-kernels, buffer descriptors appear in the order
@@ -73,50 +75,98 @@ Describes every micro-kernel directory name accepted by the naming rules.
 
 ### Simplified operation descriptor
 
-Describes an operation and its abbreviated buffer descriptors in a micro-kernel directory name.
+Describes a compute operation and its abbreviated buffer descriptors in a micro-kernel directory name.
 
-**`simplified_op`** = `(matmul_fused_ops | "dwconv" | "softmax") "_" simplified_buffer ("_" simplified_buffer)+`
+**`simplified_op`** = `operator_family ["_" fused_op] "_" simplified_buffer ("_" simplified_buffer)+`
 
 ### Micro-kernel name
 
 Describes every micro-kernel name accepted by the naming rules.
 
-**`kernel_name`** = `matmul_ukernel_name | dwconv_ukernel_name | softmax_ukernel_name`
-
-### Matmul micro-kernel name
-
-Describes names for matmul-family compute and packing micro-kernels.
-
-**`matmul_ukernel_name`** = `"kai_" matmul_fused_ops ("_" buffer) ("_" buffer)+ ["_" tile_size] ("_" engine) ["_" tech] ["_" uarch]`
+**`kernel_name`** = `"kai_" operator_ukernel_name ["_" engine_suffix] ["_" uarch]`
 
 where:
 
-- **`"_" buffer`**: Destination buffer
-- **`("_" buffer)+`**: Input buffer(s)
-- **`["_" tile_size]`**: Tile size
-- **`"_" engine`**: SIMD engine
-- **`["_" tech]`**: Micro-kernel accelerator
+- **`["_" engine_suffix]`**: SIMD engine
 - **`["_" uarch]`**: Target micro-architecture
+
+### Operator-specific micro-kernel name
+
+**`operator_ukernel_name`** = `matmul_ukernel_name | dwconv_ukernel_name | softmax_ukernel_name`
+
+where:
+
+- **`matmul_ukernel_name`**: Describes matmul micro-kernels
+- **`dwconv_ukernel_name`**: Describes Depthwise convolution micro-kernels
+- **`softmax_ukernel_name`**: Describes Softmax micro-kernels
+
+### Matmul micro-kernel name
+
+Uses `matmul` for direct matmul and `imatmul` for indirect matmul.
+
+**`matmul_ukernel_name`** = `["i"] "matmul" ("_" matmul_compute_name | "_" matmul_pack_name)`
+
+### Matmul packing micro-kernel description
+
+**`matmul_pack_name`** = `(pack_lhs_op | pack_rhs_op) ("_" buffer) ("_" buffer)+`
+
+where:
+
+- **`pack_lhs_op | pack_rhs_op`**: Packing operation
+- **`"_" buffer`**: Packed destination buffer
+- **`("_" buffer)+`**: Input buffer(s)
+
+### Matmul compute micro-kernel description
+
+**`matmul_compute_name`** = `[fused_op "_"] buffer ("_" buffer)+ ("_" tile_size)`
+
+where:
+
+- **`[fused_op "_"]`**: Fused operation
+- **`buffer`**: Destination buffer
+- **`("_" buffer)+`**: Input buffer(s)
+- **`"_" tile_size`**: Tile size
 
 ### Depthwise micro-kernel name
 
-Describes names for depthwise convolution and depthwise RHS packing micro-kernels.
+Describes names for depthwise micro-kernels.
 
-**`dwconv_ukernel_name`** = `"kai_" ("dwconv_clamp" ("_" buffer)+ ("_" filter_size) ("_" dw_stride) ("_" dwconv_output_block_size) ("_" engine) ["_" tech] | "dwconv_pack_rhs" ("_" buffer)+ ("_" engine))`
+**`dwconv_ukernel_name`** = `"dwconv" ("_" dwconv_compute_name | "_" dwconv_pack_rhs_name)`
+
+### Depthwise RHS packing micro-kernel description
+
+**`dwconv_pack_rhs_name`** = `"pack_rhs" ("_" buffer) ("_" buffer)+`
+
+where:
+
+- **`"pack_rhs"`**: RHS packing operation
+- **`"_" buffer`**: Packed destination buffer
+- **`("_" buffer)+`**: Input buffer(s)
+
+### Depthwise compute micro-kernel description
+
+**`dwconv_compute_name`** = `fused_op ("_" buffer) ("_" buffer)+ ("_" filter_size) ("_" dw_stride) ("_" dwconv_output_block_size)`
+
+where:
+
+- **`fused_op`**: Fused operation
+- **`"_" buffer`**: Destination buffer
+- **`("_" buffer)+`**: Input buffer(s)
+- **`"_" filter_size`**: Filter size
+- **`"_" dw_stride`**: Convolution stride
+- **`"_" dwconv_output_block_size`**: Output block size
 
 ### Softmax micro-kernel name
 
 Describes names for softmax micro-kernels.
 
-**`softmax_ukernel_name`** = `"kai_softmax" ("_" buffer) ("_" buffer) ("_" dims) ("_" engine) ["_" tech]`
+**`softmax_ukernel_name`** = `"softmax" ("_" buffer) ("_" buffer) ("_" dims)`
 
 where:
 
 - **`"_" buffer`**: Destination buffer
 - **`"_" buffer`**: Source buffer
 - **`"_" dims`**: Number of softmax dimensions
-- **`"_" engine`**: SIMD engine
-- **`["_" tech]`**: Primary instruction or feature (optional)
 
 ### Softmax dimensions
 
@@ -129,6 +179,12 @@ Describes the number of dimensions over which softmax is performed.
 Describes a target microarchitecture for which a micro-kernel is optimized.
 
 **`uarch`** = `"cortexa55"`
+
+### SIMD engine suffix
+
+Specifies the SIMD engine and optional primary instruction or feature.
+
+**`engine_suffix`** = `engine ["_" tech]`
 
 ### SIMD engine
 
@@ -166,11 +222,35 @@ Describes the height-by-width filter shape used by a depthwise convolution micro
 
 **`filter_size`** = `@natural_int "x" @natural_int`
 
-### Fused operation descriptor
+### LHS packing operation
 
-Describes the primary matmul-family operation and any encoded fused operation.
+Packs the left-hand operand. `mxk` refers to row-major storage and `kxm` refers to column-major storage.
 
-**`matmul_fused_ops`** = `["i"] "matmul" ["_clamp"] | "lhs_pack" | "rhs_pack_kxn" | "rhs_pack_nxk" | ["i"] "matmul_pack_lhs_mxk" | ["i"] "matmul_pack_rhs_nxk" | ["i"] "matmul_pack_rhs_kxn"`
+**`pack_lhs_op`** = `"pack_lhs" ["_mxk" | "_kxm"]`
+
+where:
+
+- **`["_mxk" | "_kxm"]`**: Operand orientation
+
+### RHS packing operation
+
+Packs the right-hand operand. `kxn` refers to row major matrix, and `nxk` is column major.
+
+**`pack_rhs_op`** = `"pack_rhs" ("_kxn" | "_nxk")`
+
+where:
+
+- **`"_kxn" | "_nxk"`**: operand orientation
+
+### Fused operation
+
+Describes an operation fused into a compute micro-kernel.
+
+**`fused_op`** = `"clamp"`
+
+where:
+
+- **`"clamp"`**: Clamps the output values
 
 ### Directory buffer descriptor
 
@@ -233,10 +313,11 @@ where:
 
 Describes the ordering of values inside a packed buffer.
 
-**`pack_order`** = `"s1s0" | "s4s0" | "s16s0" | "s32s0"`
+**`pack_order`** = `"s0s1" | "s1s0" | "s4s0" | "s16s0" | "s32s0"`
 
 where:
 
+- **`"s0s1"`**: Sequential values are stored high nibble first
 - **`"s1s0"`**: Packing order of data is sequential
 - **`"s4s0"`**: Packing order of data is interleaved with nibble distance of 4
 - **`"s16s0"`**: Packing order of data is interleaved
@@ -292,6 +373,19 @@ where:
 - **`"qa"`**: Asymmetrical quantization
 - **`"qs"`**: Symmetrical quantization
 
+### Operator family
+
+Describes the operator family implemented by a micro-kernel.
+
+**`operator_family`** = `"matmul" | "imatmul" | "dwconv" | "softmax"`
+
+where:
+
+- **`"matmul"`**: Direct matrix multiplication
+- **`"imatmul"`**: Indirect matrix multiplication
+- **`"dwconv"`**: Depthwise convolution
+- **`"softmax"`**: Softmax
+
 ## Rule Enforcement
 
 The naming scheme is implemented in `tools/naming/rules.py`. Micro-kernel and
@@ -315,18 +409,26 @@ The grammar below is generated from the naming rules.
 
 ```text
 directory_name = "pack" | simplified_op
-simplified_op = (matmul_fused_ops | "dwconv" | "softmax") "_" simplified_buffer ("_" simplified_buffer)+
-kernel_name = matmul_ukernel_name | dwconv_ukernel_name | softmax_ukernel_name
-matmul_ukernel_name = "kai_" matmul_fused_ops ("_" buffer) ("_" buffer)+ ["_" tile_size] ("_" engine) ["_" tech] ["_" uarch]
-dwconv_ukernel_name = "kai_" ("dwconv_clamp" ("_" buffer)+ ("_" filter_size) ("_" dw_stride) ("_" dwconv_output_block_size) ("_" engine) ["_" tech] | "dwconv_pack_rhs" ("_" buffer)+ ("_" engine))
-softmax_ukernel_name = "kai_softmax" ("_" buffer) ("_" buffer) ("_" dims) ("_" engine) ["_" tech]
+simplified_op = operator_family ["_" fused_op] "_" simplified_buffer ("_" simplified_buffer)+
+kernel_name = "kai_" operator_ukernel_name ["_" engine_suffix] ["_" uarch]
+operator_ukernel_name = matmul_ukernel_name | dwconv_ukernel_name | softmax_ukernel_name
+matmul_ukernel_name = ["i"] "matmul" ("_" matmul_compute_name | "_" matmul_pack_name)
+matmul_pack_name = (pack_lhs_op | pack_rhs_op) ("_" buffer) ("_" buffer)+
+matmul_compute_name = [fused_op "_"] buffer ("_" buffer)+ ("_" tile_size)
+dwconv_ukernel_name = "dwconv" ("_" dwconv_compute_name | "_" dwconv_pack_rhs_name)
+dwconv_pack_rhs_name = "pack_rhs" ("_" buffer) ("_" buffer)+
+dwconv_compute_name = fused_op ("_" buffer) ("_" buffer)+ ("_" filter_size) ("_" dw_stride) ("_" dwconv_output_block_size)
+softmax_ukernel_name = "softmax" ("_" buffer) ("_" buffer) ("_" dims)
 dims = @natural_int "d"
 uarch = "cortexa55"
+engine_suffix = engine ["_" tech]
 engine = "neon" | "sve" | "sve2" | "sve2p1" | "sme" | "sme2" | "sme2p1"
 tech = "dot" | "dotprod" | "fexpa" | "i8mm" | "mla" | "mmla" | "mopa" | "mop4" | "mop4_mopa"
 dw_stride = "s" @natural_int
 filter_size = @natural_int "x" @natural_int
-matmul_fused_ops = ["i"] "matmul" ["_clamp"] | "lhs_pack" | "rhs_pack_kxn" | "rhs_pack_nxk" | ["i"] "matmul_pack_lhs_mxk" | ["i"] "matmul_pack_rhs_nxk" | ["i"] "matmul_pack_rhs_kxn"
+pack_lhs_op = "pack_lhs" ["_mxk" | "_kxm"]
+pack_rhs_op = "pack_rhs" ("_kxn" | "_nxk")
+fused_op = "clamp"
 simplified_buffer = [quantization] @operand_type [quantization_axis] ["p"]
 buffer = [quantization] @operand_type [quantization_axis] [pack_description | superblock_description]
 pack_description = packing_layout [pack_order] [scale_type] [bias_type]
@@ -334,10 +436,11 @@ bias_type = "b" @operand_type
 superblock_description = "k" @natural_int [scale_type] [pack_order]
 scale_type = "s" @operand_type
 packing_layout = "p" [size "x" size]
-pack_order = "s1s0" | "s4s0" | "s16s0" | "s32s0"
+pack_order = "s0s1" | "s1s0" | "s4s0" | "s16s0" | "s32s0"
 dwconv_output_block_size = @natural_int "x" (@natural_int | "c")
 tile_size = size "x" size
 size = @natural_int | @natural_int "vl" | @natural_int "vs" | "mr" | "nr"
 quantization_axis = "cx" | "dx" | "d32" | "c32"
 quantization = "qa" | "qs"
+operator_family = "matmul" | "imatmul" | "dwconv" | "softmax"
 ```

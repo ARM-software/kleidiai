@@ -22,6 +22,19 @@ grammar = Grammar()
 
 
 @grammar.rule(
+    title="Operator family",
+    description="Describes the operator family implemented by a micro-kernel.",
+)
+def operator_family() -> Expr:
+    return OneOf(
+        Doc("matmul", description="Direct matrix multiplication"),
+        Doc("imatmul", description="Indirect matrix multiplication"),
+        Doc("dwconv", description="Depthwise convolution"),
+        Doc("softmax", description="Softmax"),
+    )
+
+
+@grammar.rule(
     title="Quantization mode",
     description="Describes whether quantized data uses symmetric or asymmetric quantization.",
 )
@@ -107,6 +120,7 @@ def dwconv_output_block_size() -> Expr:
 )
 def pack_order() -> Expr:
     return OneOf(
+        Doc("s0s1", description="Sequential values are stored high nibble first"),
         Doc("s1s0", description="Packing order of data is sequential"),
         Doc(
             "s4s0",
@@ -224,18 +238,38 @@ def simplified_buffer() -> Expr:
 
 
 @grammar.rule(
-    title="Fused operation descriptor",
-    description="Describes the primary matmul-family operation and any encoded fused operation.",
+    title="Fused operation",
+    description="Describes an operation fused into a compute micro-kernel.",
 )
-def matmul_fused_ops() -> Expr:
-    return OneOf(
-        Seq(Optional("i"), "matmul", Optional("_clamp")),
-        "lhs_pack",
-        "rhs_pack_kxn",
-        "rhs_pack_nxk",
-        Seq(Optional("i"), "matmul_pack_lhs_mxk"),
-        Seq(Optional("i"), "matmul_pack_rhs_nxk"),
-        Seq(Optional("i"), "matmul_pack_rhs_kxn"),
+def fused_op() -> Expr:
+    return OneOf(Doc("clamp", description="Clamps the output values"))
+
+
+@grammar.rule(
+    title="RHS packing operation",
+    description=(
+        "Packs the right-hand operand. `kxn` refers to row major matrix, "
+        "and `nxk` is column major."
+    ),
+)
+def pack_rhs_op() -> Expr:
+    return Seq(
+        "pack_rhs",
+        Doc(OneOf("_kxn", "_nxk"), description="operand orientation"),
+    )
+
+
+@grammar.rule(
+    title="LHS packing operation",
+    description=(
+        "Packs the left-hand operand. `mxk` refers to row-major storage "
+        "and `kxm` refers to column-major storage."
+    ),
+)
+def pack_lhs_op() -> Expr:
+    return Seq(
+        "pack_lhs",
+        Doc(Optional(OneOf("_mxk", "_kxm")), description="Operand orientation"),
     )
 
 
@@ -298,6 +332,14 @@ def engine() -> Expr:
 
 
 @grammar.rule(
+    title="SIMD engine suffix",
+    description="Specifies the SIMD engine and optional primary instruction or feature.",
+)
+def engine_suffix() -> Expr:
+    return Seq(engine, Optional(Seq("_", tech)))
+
+
+@grammar.rule(
     title="Target microarchitecture",
     description="Describes a target microarchitecture for which a micro-kernel is optimized.",
 )
@@ -319,67 +361,93 @@ def dims() -> Expr:
 )
 def softmax_ukernel_name() -> Expr:
     return Seq(
-        "kai_softmax",
+        "softmax",
         Doc(Seq("_", buffer), description="Destination buffer"),
         Doc(Seq("_", buffer), description="Source buffer"),
         Doc(Seq("_", dims), description="Number of softmax dimensions"),
-        Doc(Seq("_", engine), description="SIMD engine"),
-        Doc(
-            Optional(Seq("_", tech)),
-            description="Primary instruction or feature (optional)",
-        ),
+    )
+
+
+@grammar.rule(title="Depthwise compute micro-kernel description")
+def dwconv_compute_name() -> Expr:
+    return Seq(
+        Doc(fused_op, description="Fused operation"),
+        Doc(Seq("_", buffer), description="Destination buffer"),
+        Doc(OneOrMore(Seq("_", buffer)), description="Input buffer(s)"),
+        Doc(Seq("_", filter_size), description="Filter size"),
+        Doc(Seq("_", dw_stride), description="Convolution stride"),
+        Doc(Seq("_", dwconv_output_block_size), description="Output block size"),
+    )
+
+
+@grammar.rule(title="Depthwise RHS packing micro-kernel description")
+def dwconv_pack_rhs_name() -> Expr:
+    return Seq(
+        Doc("pack_rhs", description="RHS packing operation"),
+        Doc(Seq("_", buffer), description="Packed destination buffer"),
+        Doc(OneOrMore(Seq("_", buffer)), description="Input buffer(s)"),
     )
 
 
 @grammar.rule(
     title="Depthwise micro-kernel name",
-    description="Describes names for depthwise convolution and depthwise RHS packing micro-kernels.",
+    description="Describes names for depthwise micro-kernels.",
 )
 def dwconv_ukernel_name() -> Expr:
     return Seq(
-        "kai_",
+        "dwconv",
         OneOf(
-            Seq(
-                "dwconv_clamp",
-                OneOrMore(Seq("_", buffer)),
-                Seq("_", filter_size),
-                Seq("_", dw_stride),
-                Seq("_", dwconv_output_block_size),
-                Seq(
-                    "_",
-                    engine,
-                ),
-                Optional(Seq("_", tech)),
-            ),
-            Seq(
-                "dwconv_pack_rhs",
-                OneOrMore(Seq("_", buffer)),
-                Seq(
-                    "_",
-                    engine,
-                ),
-            ),
+            Seq("_", dwconv_compute_name),
+            Seq("_", dwconv_pack_rhs_name),
         ),
+    )
+
+
+@grammar.rule(title="Matmul compute micro-kernel description")
+def matmul_compute_name() -> Expr:
+    return Seq(
+        Doc(Optional(Seq(fused_op, "_")), description="Fused operation"),
+        Doc(buffer, description="Destination buffer"),
+        Doc(OneOrMore(Seq("_", buffer)), description="Input buffer(s)"),
+        Doc(Seq("_", tile_size), description="Tile size"),
+    )
+
+
+@grammar.rule(title="Matmul packing micro-kernel description")
+def matmul_pack_name() -> Expr:
+    return Seq(
+        Doc(OneOf(pack_lhs_op, pack_rhs_op), description="Packing operation"),
+        Doc(Seq("_", buffer), description="Packed destination buffer"),
+        Doc(OneOrMore(Seq("_", buffer)), description="Input buffer(s)"),
     )
 
 
 @grammar.rule(
     title="Matmul micro-kernel name",
-    description="Describes names for matmul-family compute and packing micro-kernels.",
+    description="Uses `matmul` for direct matmul and `imatmul` for indirect matmul.",
 )
 def matmul_ukernel_name() -> Expr:
     return Seq(
-        "kai_",
-        matmul_fused_ops,
-        Doc(Seq("_", buffer), description="Destination buffer"),
-        Doc(OneOrMore(Seq("_", buffer)), description="Input buffer(s)"),
-        Doc(Optional(Seq("_", tile_size)), description="Tile size"),
-        Doc(Seq("_", engine), description="SIMD engine"),
-        Doc(
-            Optional(Seq("_", tech)),
-            description="Micro-kernel accelerator",
+        Optional("i"),
+        "matmul",
+        OneOf(
+            Seq("_", matmul_compute_name),
+            Seq("_", matmul_pack_name),
         ),
-        Doc(Optional(Seq("_", uarch)), description="Target micro-architecture"),
+    )
+
+
+@grammar.rule(
+    title="Operator-specific micro-kernel name",
+)
+def operator_ukernel_name() -> Expr:
+    return OneOf(
+        Doc(matmul_ukernel_name, description="Describes matmul micro-kernels"),
+        Doc(
+            dwconv_ukernel_name,
+            description="Describes Depthwise convolution micro-kernels",
+        ),
+        Doc(softmax_ukernel_name, description="Describes Softmax micro-kernels"),
     )
 
 
@@ -388,19 +456,25 @@ def matmul_ukernel_name() -> Expr:
     description="Describes every micro-kernel name accepted by the naming rules.",
 )
 def kernel_name() -> Expr:
-    return OneOf(matmul_ukernel_name, dwconv_ukernel_name, softmax_ukernel_name)
+    return Seq(
+        "kai_",
+        operator_ukernel_name,
+        Doc(Optional(Seq("_", engine_suffix)), description="SIMD engine"),
+        Doc(Optional(Seq("_", uarch)), description="Target micro-architecture"),
+    )
 
 
 @grammar.rule(
     title="Simplified operation descriptor",
     description=(
-        "Describes an operation and its abbreviated buffer descriptors in a "
+        "Describes a compute operation and its abbreviated buffer descriptors in a "
         "micro-kernel directory name."
     ),
 )
 def simplified_op() -> Expr:
     return Seq(
-        OneOf(matmul_fused_ops, "dwconv", "softmax"),
+        operator_family,
+        Optional(Seq("_", fused_op)),
         "_",
         simplified_buffer,
         OneOrMore(Seq("_", simplified_buffer)),

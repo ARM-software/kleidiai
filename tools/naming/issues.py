@@ -112,57 +112,57 @@ KNOWN_UKERNEL_PROBLEMS.update(
 KNOWN_UKERNEL_PROBLEMS.update(
     _known_issues(
         description=(
-            "The packed descriptor is missing/reordering packed shape or puts "
-            "pack order on an unpacked source buffer."
+            "The packed descriptor omits the packed shape or lists its fields "
+            "out of order. Preserve any source nibble order that affects packing."
         ),
         issues=(
             (
                 "kai_rhs_pack_kxn_qsi4c32p_qsu4c32s1s0",
-                "kai_rhs_pack_kxn_qsi4c32pnrx4_qsu4c32",
+                "kai_matmul_pack_rhs_kxn_qsi4c32pnrx4_qsu4c32",
             ),
             (
                 "kai_rhs_pack_kxn_qsi4c32ps1s0nrx4_qsu4c32s1s0_neon",
-                "kai_rhs_pack_kxn_qsi4c32pnrx4s1s0_qsu4c32_neon",
+                "kai_matmul_pack_rhs_kxn_qsi4c32pnrx4s1s0_qsu4c32_neon",
             ),
             (
                 "kai_rhs_pack_kxn_qsi4cxp_qs4cxs1s0",
-                "kai_rhs_pack_kxn_qsi4cxpnrx4_qsi4cx",
+                "kai_matmul_pack_rhs_kxn_qsi4cxps16s0sf32bf32_qsx4cxps1s0",
             ),
             (
                 "kai_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon",
-                "kai_rhs_pack_nxk_qai4c32pnrx4_qau4c32_f32_f32_f32_neon",
+                "kai_matmul_pack_rhs_nxk_qai4c32pnrx4_qau4c32ps0s1_f32_f32_f32_neon",
             ),
             (
                 "kai_rhs_pack_nxk_qai4c32ps1s0nrx4_qau4c32s0s1_f32_f32_f32_neon",
-                "kai_rhs_pack_nxk_qai4c32pnrx4s1s0_qau4c32_f32_f32_f32_neon",
+                "kai_matmul_pack_rhs_nxk_qai4c32pnrx4s1s0_qau4c32ps0s1_f32_f32_f32_neon",
             ),
             (
                 "kai_rhs_pack_nxk_qai4c32ps1s0nrx4_qau4c32s1s0_f32_f32_f32_neon",
-                "kai_rhs_pack_nxk_qai4c32pnrx4s1s0_qau4c32_f32_f32_f32_neon",
+                "kai_matmul_pack_rhs_nxk_qai4c32pnrx4s1s0_qau4c32ps1s0_f32_f32_f32_neon",
             ),
             (
                 "kai_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0",
-                "kai_rhs_pack_nxk_qsi4c32pnrx4_qsu4c32",
+                "kai_matmul_pack_rhs_nxk_qsi4c32pnrx4_qsu4c32",
             ),
             (
                 "kai_rhs_pack_nxk_qsi4c32pnrx4_qsu4c32s1s0_neon",
-                "kai_rhs_pack_nxk_qsi4c32pnrx4_qsu4c32_neon",
+                "kai_matmul_pack_rhs_nxk_qsi4c32pnrx4_qsu4c32_neon",
             ),
             (
                 "kai_rhs_pack_nxk_qsi4c32pnrx8_qsu4c32s1s0_neon",
-                "kai_rhs_pack_nxk_qsi4c32pnrx8_qsu4c32_neon",
+                "kai_matmul_pack_rhs_nxk_qsi4c32pnrx8_qsu4c32_neon",
             ),
             (
                 "kai_rhs_pack_nxk_qsi4c32ps1s0nrx4_qsu4c32s1s0_neon",
-                "kai_rhs_pack_nxk_qsi4c32pnrx4s1s0_qsu4c32_neon",
+                "kai_matmul_pack_rhs_nxk_qsi4c32pnrx4s1s0_qsu4c32_neon",
             ),
             (
                 "kai_rhs_pack_nxk_qsi4c32ps4s0sf16_qsu4c32s16s0_neon",
-                "kai_rhs_pack_nxk_qsi4c32pnrx4s4s0sf16_qsu4c32_neon",
+                "kai_matmul_pack_rhs_nxk_qsi4c32pnrx4s4s0sf16_qsu4c32ps16s0_neon",
             ),
             (
                 "kai_rhs_pack_nxk_qsi4cxp_qs4cxs1s0",
-                "kai_rhs_pack_nxk_qsi4cxpnrx4_qsi4cx",
+                "kai_matmul_pack_rhs_nxk_qsi4cxps16s0sf32bf32_qsx4cxps1s0",
             ),
         ),
     )
@@ -343,35 +343,35 @@ KNOWN_UKERNEL_PROBLEMS.update(
             ),
             (
                 "kai_rhs_pack_kxn_bf16p2vlx2b_f32_x32_sme",
-                "kai_rhs_pack_kxn_bf16p2vlx2bf32_f32_x32_sme",
+                "kai_matmul_pack_rhs_kxn_bf16p2vlx2bf32_f32_x32_sme",
             ),
             (
                 "kai_rhs_pack_kxn_f32p16vlx1b_f32_f32_sme",
-                "kai_rhs_pack_kxn_f32p16vlx1bf32_f32_f32_sme",
+                "kai_matmul_pack_rhs_kxn_f32p16vlx1bf32_f32_f32_sme",
             ),
             (
                 "kai_rhs_pack_kxn_x16p2vlx2b_x16_x16_sme",
-                "kai_rhs_pack_kxn_x16p2vlx2bx16_x16_x16_sme",
+                "kai_matmul_pack_rhs_kxn_x16p2vlx2bx16_x16_x16_sme",
             ),
             (
                 "kai_rhs_pack_kxn_x16p32x1b_x16_x16_neon",
-                "kai_rhs_pack_kxn_x16p32x1bx16_x16_x16_neon",
+                "kai_matmul_pack_rhs_kxn_x16p32x1bx16_x16_x16_neon",
             ),
             (
                 "kai_rhs_pack_kxn_x32p16x1b_x32_x32_neon",
-                "kai_rhs_pack_kxn_x32p16x1bx32_x32_x32_neon",
+                "kai_matmul_pack_rhs_kxn_x32p16x1bx32_x32_x32_neon",
             ),
             (
                 "kai_rhs_pack_kxn_x32p4vlx1b_x32_x32_sve",
-                "kai_rhs_pack_kxn_x32p4vlx1bx32_x32_x32_sve",
+                "kai_matmul_pack_rhs_kxn_x32p4vlx1bx32_x32_x32_sve",
             ),
             (
                 "kai_rhs_pack_nxk_qsi4cxps1s0_qsu4cxs1s0_neon",
-                "kai_rhs_pack_nxk_qsi4cxpnrx4s1s0_qsu4cx_neon",
+                "kai_matmul_pack_rhs_nxk_qsi4cxpnrx4s1s0_qsu4cx_neon",
             ),
             (
                 "kai_rhs_pack_nxk_x16p2vlx2b_x16_x16_sme",
-                "kai_rhs_pack_nxk_x16p2vlx2bx16_x16_x16_sme",
+                "kai_matmul_pack_rhs_nxk_x16p2vlx2bx16_x16_x16_sme",
             ),
         ),
     )
@@ -386,31 +386,31 @@ KNOWN_UKERNEL_PROBLEMS.update(
         issues=(
             (
                 "kai_matmul_clamp_f32_f32p2vlx1_f32p2vlx1biasf32_sme2_mopa",
-                "kai_matmul_clamp_f32_f32p2vlx1_f32p2vlx1bf32_sme2_mopa",
+                "kai_matmul_clamp_f32_f32p2vlx1_f32p2vlx1bf32_2vlx2vl_sme2_mopa",
             ),
             (
                 "kai_rhs_pack_kxn_bf16p12x4biasf16_f16_neon",
-                "kai_rhs_pack_kxn_bf16p12x4bf16_f16_neon",
+                "kai_matmul_pack_rhs_kxn_bf16p12x4bf16_f16_neon",
             ),
             (
                 "kai_rhs_pack_kxn_bf16p12x4biasf32_f16_neon",
-                "kai_rhs_pack_kxn_bf16p12x4bf32_f16_neon",
+                "kai_matmul_pack_rhs_kxn_bf16p12x4bf32_f16_neon",
             ),
             (
                 "kai_rhs_pack_kxn_f16p16x1biasf16_f16_f16_neon",
-                "kai_rhs_pack_kxn_f16p16x1bf16_f16_f16_neon",
+                "kai_matmul_pack_rhs_kxn_f16p16x1bf16_f16_f16_neon",
             ),
             (
                 "kai_rhs_pack_kxn_f32p2vlx1biasf32_f32_f32_sme",
-                "kai_rhs_pack_kxn_f32p2vlx1bf32_f32_f32_sme",
+                "kai_matmul_pack_rhs_kxn_f32p2vlx1bf32_f32_f32_sme",
             ),
             (
                 "kai_rhs_pack_kxn_f32p8x1biasf32_f32_f32_neon",
-                "kai_rhs_pack_kxn_f32p8x1bf32_f32_f32_neon",
+                "kai_matmul_pack_rhs_kxn_f32p8x1bf32_f32_f32_neon",
             ),
             (
                 "kai_rhs_pack_nxk_f32p2vlx1biasf32_f32_f32_sme",
-                "kai_rhs_pack_nxk_f32p2vlx1bf32_f32_f32_sme",
+                "kai_matmul_pack_rhs_nxk_f32p2vlx1bf32_f32_f32_sme",
             ),
         ),
     )
@@ -427,11 +427,11 @@ KNOWN_UKERNEL_PROBLEMS.update(
         issues=(
             (
                 "kai_rhs_pack_nxk_qsi4c32ps1s0scalef16_qsu4c32s16s0_neon",
-                "kai_rhs_pack_nxk_qsi4c32pnrx4s1s0sf16_qsu4c32_neon",
+                "kai_matmul_pack_rhs_nxk_qsi4c32pnrx4s1s0sf16_qsu4c32ps16s0_neon",
             ),
             (
                 "kai_rhs_pack_nxk_qsi4c32pscalef16_qsu4c32s16s0",
-                "kai_rhs_pack_nxk_qsi4c32pnrx4sf16_qsu4c32",
+                "kai_matmul_pack_rhs_nxk_qsi4c32pnrx4sf16_qsu4c32ps16s0",
             ),
         ),
     )
@@ -440,15 +440,13 @@ KNOWN_UKERNEL_PROBLEMS.update(
 KNOWN_UKERNEL_PROBLEMS.update(
     _known_issues(
         description=(
-            "Uses the generic `matmul_pack_*` API prefix instead of the "
-            "naming-rule pack operation. Uses untyped, misplaced, or reversed "
-            "scale/bias suffixes; the grammar requires `s<type>` before "
-            "`b<type>`."
+            "Uses reversed scale/bias suffixes; the grammar requires "
+            "`s<type>` before `b<type>`."
         ),
         issues=(
             (
                 "kai_matmul_pack_rhs_kxn_qsi8cxp4vsx4bi32sf32_qsi8_i32_f32_sme",
-                "kai_rhs_pack_kxn_qsi8cxp4vsx4sf32bi32_qsi8_i32_f32_sme",
+                "kai_matmul_pack_rhs_kxn_qsi8cxp4vsx4sf32bi32_qsi8_i32_f32_sme",
             ),
         ),
     )
@@ -464,39 +462,39 @@ KNOWN_UKERNEL_PROBLEMS.update(
         issues=(
             (
                 "kai_lhs_quant_pack_bf16p1x4_f32_neon",
-                "kai_lhs_pack_bf16p1x4_f32_neon",
+                "kai_matmul_pack_lhs_bf16p1x4_f32_neon",
             ),
             (
                 "kai_lhs_quant_pack_bf16p8x4_f32_neon",
-                "kai_lhs_pack_bf16p8x4_f32_neon",
+                "kai_matmul_pack_lhs_bf16p8x4_f32_neon",
             ),
             (
                 "kai_lhs_quant_pack_qai8dxp_bf16_neon",
-                "kai_lhs_pack_qai8dxpmrx4_bf16_neon",
+                "kai_matmul_pack_lhs_qai8dxpmrx4_bf16_neon",
             ),
             (
                 "kai_lhs_quant_pack_qai8dxp_f16_neon",
-                "kai_lhs_pack_qai8dxpmrx4_f16_neon",
+                "kai_matmul_pack_lhs_qai8dxpmrx4_f16_neon",
             ),
             (
                 "kai_lhs_quant_pack_qai8dxp_f32",
-                "kai_lhs_pack_qai8dxpmrx4_f32",
+                "kai_matmul_pack_lhs_qai8dxpmrx4_f32",
             ),
             (
                 "kai_lhs_quant_pack_qai8dxp1vlx4_f32_sme",
-                "kai_lhs_pack_qai8dxp1vlx4_f32_sme",
+                "kai_matmul_pack_lhs_qai8dxp1vlx4_f32_sme",
             ),
             (
                 "kai_lhs_quant_pack_qai8dxp1vlx4_f32_sme2",
-                "kai_lhs_pack_qai8dxp1vlx4_f32_sme2",
+                "kai_matmul_pack_lhs_qai8dxp1vlx4_f32_sme2",
             ),
             (
                 "kai_lhs_quant_pack_qsi8d32p_f32",
-                "kai_lhs_pack_qsi8d32pmrx4_f32",
+                "kai_matmul_pack_lhs_qsi8d32pmrx4_f32",
             ),
             (
                 "kai_lhs_quant_pack_qsi8d32p_f32_neon",
-                "kai_lhs_pack_qsi8d32pmrx4_f32_neon",
+                "kai_matmul_pack_lhs_qsi8d32pmrx4_f32_neon",
             ),
         ),
     )
@@ -513,11 +511,11 @@ KNOWN_UKERNEL_PROBLEMS.update(
         issues=(
             (
                 "kai_lhs_quant_pack_qsi8d32pscalef32_f16_neon",
-                "kai_lhs_pack_qsi8d32pmrx4sf32_f16_neon",
+                "kai_matmul_pack_lhs_qsi8d32pmrx4sf32_f16_neon",
             ),
             (
                 "kai_lhs_quant_pack_qsi8d32pscalef32_f32_neon",
-                "kai_lhs_pack_qsi8d32pmrx4sf32_f32_neon",
+                "kai_matmul_pack_lhs_qsi8d32pmrx4sf32_f32_neon",
             ),
         ),
     )
@@ -534,7 +532,7 @@ KNOWN_UKERNEL_PROBLEMS.update(
         issues=(
             (
                 "kai_lhs_quant_pack_qsi8d32p4x8sb_f32_neon",
-                "kai_lhs_pack_qsi8d32p4x8sf16_f32_neon",
+                "kai_matmul_pack_lhs_qsi8d32p4x8sf16_f32_neon",
             ),
         ),
     )
@@ -544,13 +542,13 @@ KNOWN_UKERNEL_PROBLEMS.update(
     _known_issues(
         description=(
             "Uses the legacy `rhs_quant_pack` operation name; RHS packers "
-            "should use `rhs_pack_kxn`. Uses deprecated `biasf*` spelling; "
+            "should use `matmul_pack_rhs_kxn`. Uses deprecated `biasf*` spelling; "
             "packed bias should be encoded as `b<type>` after the packed shape."
         ),
         issues=(
             (
                 "kai_rhs_quant_pack_kxn_bf16p12x4biasf32_f32_neon",
-                "kai_rhs_pack_kxn_bf16p12x4bf32_f32_neon",
+                "kai_matmul_pack_rhs_kxn_bf16p12x4bf32_f32_neon",
             ),
         ),
     )
@@ -559,33 +557,33 @@ KNOWN_UKERNEL_PROBLEMS.update(
 KNOWN_UKERNEL_PROBLEMS.update(
     _known_issues(
         description=(
-            "Uses the legacy indirect-matmul pack operation name; pack "
-            "micro-kernels should use `lhs_pack` or `rhs_pack_kxn`."
+            "Uses the legacy indirect-matmul pack operation name. Use "
+            "`imatmul_pack_lhs` or `imatmul_pack_rhs_kxn`."
         ),
         issues=(
             (
                 "kai_lhs_imatmul_pack_x16p2vlx2_x16p_sme",
-                "kai_lhs_pack_x16p2vlx2_x16_sme",
+                "kai_imatmul_pack_lhs_x16p2vlx2_x16_sme",
             ),
             (
                 "kai_lhs_imatmul_pack_x32p2vlx1_x32p_sme",
-                "kai_lhs_pack_x32p2vlx1_x32_sme",
+                "kai_imatmul_pack_lhs_x32p2vlx1_x32_sme",
             ),
             (
                 "kai_lhs_imatmul_pack_x8p2vlx4_x8p_sme",
-                "kai_lhs_pack_x8p2vlx4_x8_sme",
+                "kai_imatmul_pack_lhs_x8p2vlx4_x8_sme",
             ),
             (
                 "kai_rhs_imatmul_pack_kxn_x16p2vlx2b_x16_x16_sme",
-                "kai_rhs_pack_kxn_x16p2vlx2bx16_x16_x16_sme",
+                "kai_imatmul_pack_rhs_kxn_x16p2vlx2bx16_x16_x16_sme",
             ),
             (
                 "kai_rhs_imatmul_pack_kxn_x32p2vlx1b_x32_x32_sme",
-                "kai_rhs_pack_kxn_x32p2vlx1bx32_x32_x32_sme",
+                "kai_imatmul_pack_rhs_kxn_x32p2vlx1bx32_x32_x32_sme",
             ),
             (
                 "kai_rhs_imatmul_pack_kxn_x32p4vlx1b_x32_x32_sve",
-                "kai_rhs_pack_kxn_x32p4vlx1bx32_x32_x32_sve",
+                "kai_imatmul_pack_rhs_kxn_x32p4vlx1bx32_x32_x32_sve",
             ),
         ),
     )
@@ -594,15 +592,14 @@ KNOWN_UKERNEL_PROBLEMS.update(
 KNOWN_UKERNEL_PROBLEMS.update(
     _known_issues(
         description=(
-            "Uses the legacy indirect-matmul pack operation name; pack "
-            "micro-kernels should use `lhs_pack` or `rhs_pack_kxn`. Uses "
-            "untyped, misplaced, or reversed scale/bias suffixes; the grammar "
-            "requires `s<type>` before `b<type>`."
+            "Uses the legacy `rhs_imatmul_pack` operation name. Uses untyped, "
+            "misplaced, or reversed scale/bias suffixes; the grammar requires "
+            "`s<type>` before `b<type>`."
         ),
         issues=(
             (
                 "kai_rhs_imatmul_pack_kxn_qsi8cxp2vlx4sb_qs8cx_f32_i32_sme",
-                "kai_rhs_pack_kxn_qsi8cxp2vlx4sf32bi32_qsi8cx_f32_i32_sme",
+                "kai_imatmul_pack_rhs_kxn_qsi8cxp2vlx4sf32bi32_qsi8cx_f32_i32_sme",
             ),
         ),
     )
@@ -645,11 +642,139 @@ KNOWN_UKERNEL_PROBLEMS.update(
             ),
             (
                 "kai_rhs_pack_kxn_qsi8cxp2vlx4sb_qs8cx_f32_i32_sme",
-                "kai_rhs_pack_kxn_qsi8cxp2vlx4sf32bi32_qsi8cx_f32_i32_sme",
+                "kai_matmul_pack_rhs_kxn_qsi8cxp2vlx4sf32bi32_qsi8cx_f32_i32_sme",
             ),
             (
                 "kai_rhs_pack_nxk_qsu2cxp4x4bf32sf32_qsu2cx_neon",
-                "kai_rhs_pack_nxk_qsu2cxp4x4sf32bf32_qsu2cx_neon",
+                "kai_matmul_pack_rhs_nxk_qsu2cxp4x4sf32bf32_qsu2cx_neon",
+            ),
+        ),
+    )
+)
+
+KNOWN_UKERNEL_PROBLEMS.update(
+    _known_issues(
+        description="Uses the legacy `rhs_pack` operation name. Use `matmul_pack_rhs`.",
+        issues=(
+            (
+                "kai_rhs_pack_kxn_qsi4c32p16vsx4s4s0_qsu4c32_f32_bf16_sme",
+                "kai_matmul_pack_rhs_kxn_qsi4c32p16vsx4s4s0_qsu4c32_f32_bf16_sme",
+            ),
+            (
+                "kai_rhs_pack_kxn_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme",
+                "kai_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme",
+            ),
+            (
+                "kai_rhs_pack_kxn_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme",
+                "kai_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme",
+            ),
+            (
+                "kai_rhs_pack_kxn_qsi4cxp8vsx4sf32bi32_qsx4cx_f32_i32_sme",
+                "kai_matmul_pack_rhs_kxn_qsi4cxp8vsx4sf32bi32_qsx4cx_f32_i32_sme",
+            ),
+            (
+                "kai_rhs_pack_kxn_qsi8cxp_qsi8cx_neon",
+                "kai_matmul_pack_rhs_kxn_qsi8cxp_qsi8cx_neon",
+            ),
+            (
+                "kai_rhs_pack_kxn_x16p16vsx2bx16_x16_x16_sve",
+                "kai_matmul_pack_rhs_kxn_x16p16vsx2bx16_x16_x16_sve",
+            ),
+            (
+                "kai_rhs_pack_nxk_qsi4c32p16vsx4s4s0_qsu4c32_f32_bf16_sme",
+                "kai_matmul_pack_rhs_nxk_qsi4c32p16vsx4s4s0_qsu4c32_f32_bf16_sme",
+            ),
+            (
+                "kai_rhs_pack_nxk_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme",
+                "kai_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsi4cx_f32_i32_sme",
+            ),
+            (
+                "kai_rhs_pack_nxk_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme",
+                "kai_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsu4cx_f32_i32_sme",
+            ),
+            (
+                "kai_rhs_pack_nxk_qsi4cxp8vsx4sf32bi32_qsx4cx_f32_i32_sme",
+                "kai_matmul_pack_rhs_nxk_qsi4cxp8vsx4sf32bi32_qsx4cx_f32_i32_sme",
+            ),
+            (
+                "kai_rhs_pack_nxk_qsi8cxp_qsi8cx_neon",
+                "kai_matmul_pack_rhs_nxk_qsi8cxp_qsi8cx_neon",
+            ),
+            (
+                "kai_rhs_pack_nxk_qsu2cxp4vlx4_qsu2cx_neon",
+                "kai_matmul_pack_rhs_nxk_qsu2cxp4vlx4_qsu2cx_neon",
+            ),
+            (
+                "kai_rhs_pack_nxk_x16p32x1bx16_x16_x16_neon",
+                "kai_matmul_pack_rhs_nxk_x16p32x1bx16_x16_x16_neon",
+            ),
+            (
+                "kai_rhs_pack_nxk_x32p16x1bx32_x32_x32_neon",
+                "kai_matmul_pack_rhs_nxk_x32p16x1bx32_x32_x32_neon",
+            ),
+        ),
+    )
+)
+
+KNOWN_UKERNEL_PROBLEMS.update(
+    _known_issues(
+        description="Uses the legacy `lhs_pack` operation name. Use `matmul_pack_lhs`.",
+        issues=(
+            (
+                "kai_lhs_pack_bf16p2vlx2_f32_sme",
+                "kai_matmul_pack_lhs_bf16p2vlx2_f32_sme",
+            ),
+            (
+                "kai_lhs_pack_bf16p2vlx2_f32_sme2",
+                "kai_matmul_pack_lhs_bf16p2vlx2_f32_sme2",
+            ),
+            (
+                "kai_lhs_pack_bf16p8x4_f16_neon",
+                "kai_matmul_pack_lhs_bf16p8x4_f16_neon",
+            ),
+            (
+                "kai_lhs_pack_f16pmrx2_f32_neon",
+                "kai_matmul_pack_lhs_f16pmrx2_f32_neon",
+            ),
+            (
+                "kai_lhs_pack_f32p2vlx1_f32_sme",
+                "kai_matmul_pack_lhs_f32p2vlx1_f32_sme",
+            ),
+            (
+                "kai_lhs_pack_qai8dxp1x8sf32_x8_neon",
+                "kai_matmul_pack_lhs_qai8dxp1x8sf32_x8_neon",
+            ),
+            (
+                "kai_lhs_pack_qai8dxp4x8sf32_x8_neon",
+                "kai_matmul_pack_lhs_qai8dxp4x8sf32_x8_neon",
+            ),
+            (
+                "kai_lhs_pack_x16p2vlx2_x16_sme",
+                "kai_matmul_pack_lhs_x16p2vlx2_x16_sme",
+            ),
+            (
+                "kai_lhs_pack_x8p2vlx4_x8_sme",
+                "kai_matmul_pack_lhs_x8p2vlx4_x8_sme",
+            ),
+        ),
+    )
+)
+
+KNOWN_UKERNEL_PROBLEMS.update(
+    _known_issues(
+        description=(
+            "Uses the legacy `rhs_dwconv_pack` operation and a bare `b` suffix "
+            "for packed bias. Use `dwconv_pack_rhs_kxn` for row-major weights "
+            "and `b<type>` for the packed bias."
+        ),
+        issues=(
+            (
+                "kai_rhs_dwconv_pack_x16p1vlx1b_x16_x16_sme",
+                "kai_dwconv_pack_rhs_kxn_x16p1vlx1bx16_x16_x16_sme",
+            ),
+            (
+                "kai_rhs_dwconv_pack_x32p1vlx1b_x32_x32_sme",
+                "kai_dwconv_pack_rhs_kxn_x32p1vlx1bx32_x32_x32_sme",
             ),
         ),
     )

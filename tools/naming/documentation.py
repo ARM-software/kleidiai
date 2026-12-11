@@ -73,10 +73,12 @@ def _documented_items(expr: Expr) -> Iterable[tuple[str, str]]:
 
 _COMMON_NAME_SHAPES = """### Common Name Shapes
 
-- LHS packing micro-kernels are named `kai_lhs_pack_<output>_<input>_<description>`.
-- RHS packing micro-kernels are named `kai_rhs_pack_<orientation>_<output>_<inputs>_<description>`.
+- Matmul LHS packing micro-kernels are named `kai_matmul_pack_lhs[_<orientation>]_<output>_<input>_<description>`. The optional orientation is `mxk` or `kxm`.
+- Matmul RHS packing micro-kernels are named `kai_matmul_pack_rhs_<orientation>_<output>_<inputs>_<description>`. The orientation is `kxn` or `nxk`.
+- Indirect matmul packing micro-kernels use `kai_imatmul_pack_` with the same operand and layout suffixes.
 - Matmul compute micro-kernels are named `kai_<operation>_<output>_<LHS input>_<RHS input>_<description>`.
 - Depthwise convolution micro-kernels are named with the depthwise operation, buffers, filter, stride, output block, SIMD engine, and optional instruction.
+- Depthwise RHS packing micro-kernels are named `kai_dwconv_pack_rhs_<orientation>_<output>_<inputs>_<engine>`.
 - Softmax micro-kernels are named `kai_<operation>_<output>_<input>_<dimensions>_<description>`.
 
 For matmul-family compute micro-kernels, buffer descriptors appear in the order
