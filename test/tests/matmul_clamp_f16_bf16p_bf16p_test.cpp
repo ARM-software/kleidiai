@@ -29,6 +29,7 @@
 #include "test/common/matrix_portion.hpp"
 #include "test/common/printer.hpp"
 #include "test/common/seed.hpp"
+#include "test/nextgen/common/test_config.hpp"
 #include "test/nextgen/common/test_registry.hpp"
 #include "test/reference/clamp.hpp"
 #include "test/reference/fill.hpp"
@@ -348,7 +349,7 @@ void MatMulTestBf16OutFp16::TestBody() {
 const auto matmul_tests_setup = kai::test::TestRegistry::register_setup([]() {
     auto& feed = seed_stream("MatMulTestBf16OutFp16::shapes");
     MatMulShapeGenerator gen({1, 256}, {1, 256}, {1, 256}, feed);
-    const auto shapes = gen.generate(256);
+    const auto shapes = gen.generate(TestConfig::Get().num_shapes());
     const std::array portions = {
         MatrixPortion(0, 0, 1, 1),              // Full matrix.
         MatrixPortion(0, 0, 0.25, 0.25),        // Top-left corner.
