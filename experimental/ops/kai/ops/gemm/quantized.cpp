@@ -950,7 +950,7 @@ template void compute_col_sums<uint8_t>(const KernelArgs *, int32_t *, int32_t);
 template<>
 void dequantize_block_32<float>(const DequantizeFloat &qp, unsigned int width, unsigned int height,
                          const int32_t* in_ptr, unsigned int in_stride, float *out_ptr, unsigned int out_stride,
-                         const float* bias_ptr, bool accumulate, const Activation &act)
+                         const float* bias_ptr, float beta, const Activation &act)
 {
     const float32x4_t vscale = vdupq_n_f32(qp.scale);
     float maxval = std::numeric_limits<float>::infinity();
@@ -979,12 +979,8 @@ void dequantize_block_32<float>(const DequantizeFloat &qp, unsigned int width, u
             for(; col <= (width - 4); col+= 4) {
                 const int32x4_t vin = vld1q_s32(row_in_ptr + col);
                 float32x4_t vdeq = vmulq_f32(vcvtq_f32_s32(vin), vscale);
-                if(bias_ptr) {
-                    const float32x4_t bin = vld1q_f32(bias_ptr + col);
-                    vdeq = vaddq_f32(vdeq, bin);
-                }
-                if(accumulate) {
-                    vdeq = vaddq_f32(vdeq, vld1q_f32(row_out_ptr + col));
+                if (beta != 0.0f) {
+                    vdeq = vfmaq_n_f32(vdeq, vld1q_f32((bias_ptr ? bias_ptr : row_out_ptr) + col), beta);
                 }
                 vdeq = vminq_f32(vmaxq_f32(vdeq, vmin), vmax);
                 vst1q_f32(reinterpret_cast<float *>(row_out_ptr + col), vdeq);
@@ -994,11 +990,8 @@ void dequantize_block_32<float>(const DequantizeFloat &qp, unsigned int width, u
         for(; col < width; ++col) {
             const int32_t val = *(row_in_ptr + col);
             float res = static_cast<float>(val * qp.scale);
-            if(bias_ptr) {
-                res += static_cast<float>(*(bias_ptr + col));
-            }
-            if(accumulate) {
-                res += *(row_out_ptr + col);
+            if (beta != 0.0f) {
+                res += beta * (bias_ptr ? bias_ptr[col] : row_out_ptr[col]);
             }
             res = std::min(std::max(res, minval), maxval);
             *(row_out_ptr + col) = res;

@@ -93,7 +93,6 @@ class GemmHybridIndirect : public GemmDriverCommon<strategy, To, Tw, Tr, OutputS
         ka.dst = result;
         ka.dst_stride = width * sizeof(int32_t);
         ka.bias = nullptr;
-        ka.accumulate = false;
         ka.clamp_min = std::numeric_limits<int32_t>::lowest();
         ka.clamp_max = std::numeric_limits<int32_t>::max();
         strat.kernel(&ka);
@@ -123,8 +122,8 @@ class GemmHybridIndirect : public GemmDriverCommon<strategy, To, Tw, Tr, OutputS
     }
 
     static int64_t compute_k_block(const GemmArgs &args) {
-        // Some kernels don't support accumulate mode - these can't do K blocking at all.
-        if (!strategy::supports_accumulate() || std::is_same<OutputStage, Requantize32>::value) {
+        // Requantization needs the complete dot product.
+        if (std::is_same<OutputStage, Requantize32>::value) {
             return get_ktotal(args);
         }
 
@@ -247,6 +246,10 @@ public:
         profiler prof;
 #endif
         strategy strat(_args._ci);
+
+        const bool do_activation = std::is_same<Tri, float>::value ||
+                                   std::is_same<Tri, bfloat16>::value ||
+                                   std::is_same<Tri, __fp16>::value;
 
         std::vector<const To *>         in_row_ptrs;
         std::vector<int64_t>            kernel_lengths;
@@ -390,23 +393,29 @@ public:
                 ka.dst = g_arrays._Cptr + multi * g_arrays._C_multi_stride + batch * g_arrays._C_batch_stride +
                          m_start * g_arrays._ldc + n0;
                 ka.dst_stride = g_arrays._ldc * sizeof(Tr);
-                ka.bias = (g_arrays._bias && first_pass && !_args._accumulate) ?
+                ka.bias = (g_arrays._bias && first_pass && _args._beta != 0.0f) ?
                     g_arrays._bias + multi * g_arrays._bias_multi_stride + n0 : nullptr;
-                ka.accumulate = !first_pass || _args._accumulate;
-                ka.clamp_min = std::is_integral<Tri>::value ? std::numeric_limits<Tri>::lowest() :
-                    static_cast<Tri>(-std::numeric_limits<float>::infinity());
-                ka.clamp_max = std::is_integral<Tri>::value ? std::numeric_limits<Tri>::max() :
-                    static_cast<Tri>(std::numeric_limits<float>::infinity());
-                if (last_pass) {
-                    switch (_args._act.type) {
-                        default:
-                        case Activation::Type::None:
-                            break;
-                        case Activation::Type::BoundedReLU:
-                            ka.clamp_max = static_cast<Tri>(_args._act.param1);
-                            /* fall through */
-                        case Activation::Type::ReLU:
-                            ka.clamp_min = static_cast<Tri>(0);
+                // Hybrid kernels do beta at the beginning and alpha at the
+                // end, so divide the provided beta value by alpha here to
+                // make sure the final value is correct.  We don't support
+                // alpha==0.0f at all so don't worry about that case here.
+                ka.alpha = _args._alpha;
+                ka.beta = ((first_pass) ? _args._beta : 1.0f) / _args._alpha;
+
+                if (do_activation) {
+                    ka.clamp_min = static_cast<Tri>(-std::numeric_limits<float>::infinity());
+                    ka.clamp_max = static_cast<Tri>(std::numeric_limits<float>::infinity());
+                    if (last_pass) {
+                        switch (_args._act.type) {
+                            default:
+                            case Activation::Type::None:
+                                break;
+                            case Activation::Type::BoundedReLU:
+                                ka.clamp_max = static_cast<Tri>(_args._act.param1);
+                                /* fall through */
+                            case Activation::Type::ReLU:
+                                ka.clamp_min = static_cast<Tri>(0);
+                        }
                     }
                 }
                 if (!SeparateQuantize) {

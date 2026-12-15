@@ -49,8 +49,7 @@ struct interleaved_transform_type<Strategy, true> {
     using type = decltype(Strategy::transforms_quantized);
 };
 
-// Direct-output kernels consume the driver's KernelArgs unchanged. Separate
-// merge kernels write one row of tiles to scratch, using element counts too.
+// Separate merge kernels write one row of tiles to scratch.
 template<bool MergeStep, typename OutputStage>
 struct interleaved_kernel_and_merge {
     template<typename Strategy, typename Tr>
@@ -95,12 +94,13 @@ struct interleaved_kernel_and_merge<true, OutputStage> {
     template<typename Strategy, typename Tr>
     static void merge(Strategy &, const KernelArgs &ka, typename Strategy::result_type *panel,
                       Tr *dst, unsigned int rows, const DequantizeFloat &dq, const Activation &act, unsigned int) {
+        const DequantizeFloat scaled(dq.scale * ka.alpha);
         const auto *bias = static_cast<const Tr *>(ka.late_bias);
         for (unsigned int n = 0; n < ka.N; n += Strategy::out_width()) {
-            dequantize_block_32(dq, std::min<unsigned int>(Strategy::out_width(), ka.N - n), rows,
+            dequantize_block_32(scaled, std::min<unsigned int>(Strategy::out_width(), ka.N - n), rows,
                                panel + n * Strategy::out_height(), Strategy::out_width(),
                                dst + n, ka.dst_stride / sizeof(Tr), bias ? bias + n : nullptr,
-                               ka.accumulate, act);
+                               ka.beta, act);
         }
     }
 
@@ -117,6 +117,8 @@ struct interleaved_kernel_and_merge<true, OutputStage> {
             KernelArgs kernel_args = ka;
             kernel_args.M = std::min(Strategy::out_height(), height - m);
             kernel_args.dst = panel;
+            kernel_args.accumulation_buffer = panel;
+            kernel_args.accumulate = false;
             {
 #ifdef CYCLE_PROFILING
                 auto p = prof.ScopedProfiler(PROFILE_KERNEL, Strategy::out_height() *
@@ -166,6 +168,12 @@ class GemmInterleaved : public GemmDriverCommon<strategy, Tlo, Tro, Tr, OutputSt
     typedef typename strategy::rhs_operand_type Troi;
 
     void set_activation_args(KernelArgs &ka, bool last_pass) const {
+        // Skip this for cases that don't support activation
+        if (!(std::is_same<Tr, float>::value ||
+              std::is_same<Tr, bfloat16>::value ||
+              std::is_same<Tr, __fp16>::value)) {
+            return;
+        }
         ka.clamp_min = std::is_integral<Tr>::value ? std::numeric_limits<Tr>::lowest() :
             static_cast<Tr>(-std::numeric_limits<float>::infinity());
         ka.clamp_max = std::is_integral<Tr>::value ? std::numeric_limits<Tr>::max() :
@@ -325,6 +333,36 @@ class GemmInterleaved : public GemmDriverCommon<strategy, Tlo, Tro, Tr, OutputSt
         }
 
         return false;
+    }
+
+    void set_product_scaling(KernelArgs &ka, bool first_pass, bool has_bias) const {
+        ka.alpha = _args._alpha;
+        ka.beta = first_pass ? _args._beta : 1.0f;
+        // Update beta/alpha for accumulation buffer cases
+        if (strategy::accumulation_buffer_element_size()) {
+            // If we have a bias, but it is not being applied on this pass,
+            // set beta to zero to avoid accidental accumulation from the
+            // result.
+            ka.beta = has_bias && !ka.bias ? 0.0f : _args._beta;
+
+            // Bias is usually applied at the beginning and alpha at the
+            // end, meaning the bias data will be subject to the alpha
+            // multiplier.  Divide beta by alpha to compensate.
+            //
+            // This is not needed for DequantizeFloat kernels which add bias
+            // at the end.
+            if (!std::is_same<OutputStage, DequantizeFloat>::value && ka.bias) {
+                ka.beta /= ka.alpha;
+            }
+
+            // Accumulate from the accumulation buffer on non-first passes.
+            ka.accumulate = !first_pass;
+        } else if (!MergeStep) {
+            // No-merge kernels without an accumulation buffer handle bias
+            // at the beginning and alpha at the end - divide as described
+            // above.
+            ka.beta /= ka.alpha;
+        }
     }
 
     static unsigned int get_k_block_size(const GemmArgs &args) {
@@ -606,10 +644,10 @@ public:
                         ka.lhs_stride = 0;
                         ka.rhs = b_ptr;
                         ka.rhs_stride = rhs_row_stride * sizeof(Troi);
-                        ka.bias = ((bias_pass && g_arrays._bias) ? g_arrays._bias + (multi * g_arrays._bias_multi_stride) + start_x : nullptr);
+                        ka.bias = ((bias_pass && g_arrays._bias && _args._beta != 0.0f) ? g_arrays._bias + (multi * g_arrays._bias_multi_stride) + start_x : nullptr);
                         ka.dst = result_ptr;
                         ka.dst_stride = g_arrays._ldc * sizeof(Tr);
-                        ka.accumulate = (!first_pass || _args._accumulate);
+                        set_product_scaling(ka, first_pass, g_arrays._bias != nullptr);
                         ka.accumulation_buffer = get_accumulation_buffer(accumulation_buffer, start_row, start_x, batch, multi);
 
                         // Set OutputStage specific parameters
@@ -716,12 +754,12 @@ public:
                             ka.lhs_stride = 0;
                             ka.rhs = b_ptr;
                             ka.rhs_stride = (FixedFormat ? rhs_row_stride : kern_k * strategy::out_width()) * sizeof(Troi);
-                            ka.bias = ((bias_pass && g_arrays._bias) ?
+                            ka.bias = ((bias_pass && g_arrays._bias && _args._beta != 0.0f) ?
                                            g_arrays._bias + (multi * g_arrays._bias_multi_stride) + x0 :
                                            nullptr);
                             ka.dst = result_ptr;
                             ka.dst_stride = g_arrays._ldc * sizeof(Tr);
-                            ka.accumulate = (!first_pass || _args._accumulate);
+                            set_product_scaling(ka, first_pass, g_arrays._bias != nullptr);
                             ka.accumulation_buffer = get_accumulation_buffer(accumulation_buffer, first_m, x0, batch, multi);
 
                             set_kernel_output_args(ka, multi, x0, _os);

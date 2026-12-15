@@ -112,7 +112,8 @@ public:
     int               _maxthreads;
     bool              _fixed_format;
     bool              _fast_mode;
-    bool              _accumulate;
+    float             _alpha;
+    float             _beta;
     const GemmConfig *_cfg;
 
     GemmArgs(const CPUInfo    *ci,
@@ -126,9 +127,10 @@ public:
              Activation        act,
              const int         maxthreads,
              bool              fixed_format = false,
-             bool              fast_mode    = false,
-             bool              accumulate   = false,
-             const GemmConfig *cfg          = nullptr)
+             bool              fast_mode = false,
+             float             alpha = 1.0f,
+             float             beta = 0.0f,
+             const GemmConfig *cfg = nullptr)
         : _ci(ci),
           _Msize(M),
           _Nsize(N),
@@ -141,7 +143,8 @@ public:
           _maxthreads(maxthreads),
           _fixed_format(fixed_format),
           _fast_mode(fast_mode),
-          _accumulate(accumulate),
+          _alpha(alpha),
+          _beta(beta),
           _cfg(cfg)
     {
     }

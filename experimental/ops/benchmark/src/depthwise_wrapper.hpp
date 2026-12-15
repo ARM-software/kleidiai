@@ -87,7 +87,7 @@ class depthwise_wrapper {
       exit(1);
     }
 
-    if (p->accumulate)
+    if (!p->use_bias && p->beta != 0.0f)
     {
       printf("Depthwise: Accumulation not supported.\n");
       exit(1);
@@ -194,7 +194,7 @@ class depthwise_wrapper {
       exit(1);
     }
 
-    if (p->accumulate)
+    if (!p->use_bias && p->beta != 0.0f)
     {
       printf("Depthwise: Accumulation not supported.\n");
       exit(1);
@@ -309,7 +309,7 @@ class depthwise_wrapper {
       exit(1);
     }
 
-    if (p->accumulate)
+    if (!p->use_bias && p->beta != 0.0f)
     {
       printf("Depthwise: Accumulation not supported.\n");
       exit(1);

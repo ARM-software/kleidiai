@@ -299,7 +299,8 @@ bool get_implementation(
     max_threads,
     false, // Not fixed format
     fast_mode,
-    false, // Not accumulate
+    1.0f,  // alpha
+    0.0f,  // beta
     gemm_cfg
   ));
 

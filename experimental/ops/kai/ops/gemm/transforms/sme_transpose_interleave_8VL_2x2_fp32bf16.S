@@ -42,12 +42,10 @@
 
 KAI_ASM_FUNCTION_TYPE(kai_ops_sme_transpose_interleave_8VL_2x2_fp32bf16)
 KAI_ASM_FUNCTION_LABEL(kai_ops_sme_transpose_interleave_8VL_2x2_fp32bf16)
-    stp x20, x21, [sp, -96]!
-    stp x22, x23, [sp, 16]
-    stp d8, d9, [sp, 32]
-    stp d10, d11, [sp, 48]
-    stp d12, d13, [sp, 64]
-    stp d14, d15, [sp, 80]
+    stp d8, d9, [sp, -64]!
+    stp d10, d11, [sp, 16]
+    stp d12, d13, [sp, 32]
+    stp d14, d15, [sp, 48]
     KAI_ASM_INST(0xd503477f)  // SMSTART ZA
     mov x6, x4
     cnth x5, ALL, MUL #8
@@ -58,11 +56,11 @@ KAI_ASM_FUNCTION_LABEL(kai_ops_sme_transpose_interleave_8VL_2x2_fp32bf16)
     lsr x5, x5, #0x1
     lsl x6, x6, #0x1
     addvl SP, SP, #-8
-    mul x23, x6, x5
+    mul x12, x6, x5
     st1w { z16.s }, p7, [SP]
-    mov x22, SP
+    mov x11, SP
     st1w { z16.s }, p7, [SP, #1, MUL VL]
-    mov x21, x4
+    mov x10, x4
     st1w { z16.s }, p7, [SP, #2, MUL VL]
     st1w { z16.s }, p7, [SP, #3, MUL VL]
     st1w { z16.s }, p7, [SP, #4, MUL VL]
@@ -71,14 +69,14 @@ KAI_ASM_FUNCTION_LABEL(kai_ops_sme_transpose_interleave_8VL_2x2_fp32bf16)
     st1w { z16.s }, p7, [SP, #7, MUL VL]
     cbz x4, label_4
 KAI_ASM_LABEL(label_1)  // Main row loop: Head
-    mov x20, x1
+    mov x9, x1
     cntw x4, ALL, MUL #16
-    add x8, x20, x3
+    add x8, x9, x3
     lsl x4, x4, #0x1
-    cmp x21, #0x1
+    cmp x10, #0x1
     add x1, x8, x3
     mov x7, x0
-    csel x8, x8, x22, GT
+    csel x8, x8, x11, GT
     csel x6, x4, XZR, GT
     mov x5, x2
 KAI_ASM_LABEL(label_2)  // Main row loop: Column loop
@@ -88,34 +86,34 @@ KAI_ASM_LABEL(label_2)  // Main row loop: Column loop
     decw x4
     whilelt p6.s, XZR, x4
     decw x4
-    ld1w { z16.s }, p0/Z, [x20]
+    ld1w { z16.s }, p0/Z, [x9]
     whilelt p5.s, XZR, x4
     decw x4
-    ld1w { z18.s }, p6/Z, [x20, #1, MUL VL]
+    ld1w { z18.s }, p6/Z, [x9, #1, MUL VL]
     whilelt p4.s, XZR, x4
     decw x4
-    ld1w { z17.s }, p5/Z, [x20, #2, MUL VL]
+    ld1w { z17.s }, p5/Z, [x9, #2, MUL VL]
     whilelt p3.s, XZR, x4
     decw x4
-    ld1w { z19.s }, p4/Z, [x20, #3, MUL VL]
+    ld1w { z19.s }, p4/Z, [x9, #3, MUL VL]
     KAI_ASM_INST(0x658abe1b)  // bfcvt z27.h, p7/M, z16.s
     whilelt p2.s, XZR, x4
     decw x4
-    ld1w { z16.s }, p3/Z, [x20, #4, MUL VL]
+    ld1w { z16.s }, p3/Z, [x9, #4, MUL VL]
     KAI_ASM_INST(0x658abe5a)  // bfcvt z26.h, p7/M, z18.s
     whilelt p1.s, XZR, x4
     decw x4
-    ld1w { z18.s }, p2/Z, [x20, #5, MUL VL]
+    ld1w { z18.s }, p2/Z, [x9, #5, MUL VL]
     KAI_ASM_INST(0x658abe39)  // bfcvt z25.h, p7/M, z17.s
-    ld1w { z17.s }, p1/Z, [x20, #6, MUL VL]
+    ld1w { z17.s }, p1/Z, [x9, #6, MUL VL]
     KAI_ASM_INST(0x658abe78)  // bfcvt z24.h, p7/M, z19.s
     KAI_ASM_INST(0x658abe17)  // bfcvt z23.h, p7/M, z16.s
     ld1w { z19.s }, p0/Z, [x8]
     whilelt p0.s, XZR, x4
     cmp x5, #0
-    ld1w { z16.s }, p0/Z, [x20, #7, MUL VL]
+    ld1w { z16.s }, p0/Z, [x9, #7, MUL VL]
     KAI_ASM_INST(0x658abe56)  // bfcvt z22.h, p7/M, z18.s
-    addvl x20, x20, #8
+    addvl x9, x9, #8
     KAI_ASM_INST(0x658abe35)  // bfcvt z21.h, p7/M, z17.s
     ld1w { z18.s }, p6/Z, [x8, #1, MUL VL]
     ld1w { z17.s }, p5/Z, [x8, #2, MUL VL]
@@ -142,21 +140,19 @@ KAI_ASM_LABEL(label_2)  // Main row loop: Column loop
     st1h { z22.h }, p7, [x7, #5, MUL VL]
     st1h { z21.h }, p7, [x7, #6, MUL VL]
     st1h { z20.h }, p7, [x7, #7, MUL VL]
-    add x7, x7, x23
+    add x7, x7, x12
     bgt label_2
-    sub x21, x21, #0x2
+    sub x10, x10, #0x2
     addvl x0, x0, #8
-    cmp x21, #0x1
+    cmp x10, #0x1
     bge label_1
 KAI_ASM_LABEL(label_4)  // Done
     addvl SP, SP, #8
     KAI_ASM_INST(0xd503467f)  // SMSTOP
-    ldp x22, x23, [sp, 16]
-    ldp d8, d9, [sp, 32]
-    ldp d10, d11, [sp, 48]
-    ldp d12, d13, [sp, 64]
-    ldp d14, d15, [sp, 80]
-    ldp x20, x21, [sp], 96
+    ldp d10, d11, [sp, 16]
+    ldp d12, d13, [sp, 32]
+    ldp d14, d15, [sp, 48]
+    ldp d8, d9, [sp], 64
     ret
     KAI_ASM_FUNCTION_END(kai_ops_sme_transpose_interleave_8VL_2x2_fp32bf16)
 

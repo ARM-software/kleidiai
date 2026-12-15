@@ -80,10 +80,24 @@ OPTIONS_WITH_VALUE = {
     "--winograd-weight-transform",
     "--winograd-output-transform",
     "--weight-format",
+    "--alpha",
+    "--beta",
 }
 
 # Arguments whose values are already encoded in the binary dump.
-STORED_DUMP_OPTIONS_WITH_VALUE = {"-M", "-N", "-K", "-a", "-y", "-z", "-D", "-n", "-p"}
+STORED_DUMP_OPTIONS_WITH_VALUE = {
+    "-M",
+    "-N",
+    "-K",
+    "-a",
+    "-y",
+    "-z",
+    "-D",
+    "-n",
+    "-p",
+    "--alpha",
+    "--beta",
+}
 
 # Flags already encoded in the binary dump.
 # Keep -f out of this set: it affects dumped data, but also selects replay work.
@@ -473,12 +487,14 @@ class testcase(object):
                 "-C 0x410fd460",
             ]
         )
-        self.bias = random.choice(["", "-b", "-A"])
+        self.bias = random.choice(["", "-b"])
+        self.alpha = random.choice(["", "--alpha 0.5", "--alpha -1.0"])
+        self.beta = random.choice(["", "--beta 0.5", "--beta -1.0"])
         self.act = random.choice(["", "-a relu", "-a relu6", "-a relu7"])
         self.fast = random.choice(["", "-f"])
         self.fixed_format = random.choice(["", "-P"])
 
-        self.extra_args = f"{self.extra_args} {self.threads} {self.bias} {self.act} {self.fast} {self.fixed_format} {self.cpu}"
+        self.extra_args = f"{self.extra_args} {self.threads} {self.bias} {self.alpha} {self.beta} {self.act} {self.fast} {self.fixed_format} {self.cpu}"
 
         if self.conv:
             self.ID = random.randrange(1, 2**31)

@@ -359,8 +359,8 @@ struct GemmProblem {
     kai::ops::WeightFormat weight_format = kai::ops::WeightFormat::ANY;
     int64_t               inner_block_size = 0;
     int64_t               outer_block_size = 0;
-    bool                  accumulate = false;  // Add to what's already in C.
-    bool                  add_problem = false; // Force an add problem.
+    float                 alpha = 1.0f;
+    float                 beta = 0.0f;
     bool                  transposed_b = false; // Transpose B if supported
     // Activate the input before handing it to the layer: this can enable some
     // optimisations.
@@ -459,6 +459,7 @@ public:
     int rand_acc_bits=0;
     int rand_res_bits=0;
     uint32_t rand_seed=0;
+    float rand_divisor=1.0f;
 
     Matrix(Matrix &) = delete;
     Matrix operator=(Matrix &) = delete;
@@ -535,6 +536,10 @@ public:
         // data.
         if (rand_acc_bits > 0) {
             data_size |= (1 << 16);
+            // Bit 17 adds a divisor to the seeded generation parameters.
+            if (rand_divisor != 1.0f) {
+                data_size |= (1 << 17);
+            }
         }
 
         fwrite(&data_size, sizeof(size_t), 1, fp);
@@ -547,6 +552,7 @@ public:
             fwrite(&rand_acc_bits, sizeof(rand_acc_bits), 1, fp);
             fwrite(&rand_res_bits, sizeof(rand_res_bits), 1, fp);
             fwrite(&rand_seed, sizeof(rand_seed), 1, fp);
+            if (rand_divisor != 1.0f) fwrite(&rand_divisor, sizeof(rand_divisor), 1, fp);
         } else {
             for (int m=0; m<multis; m++) {
                 for (int b=0; b<batches; b++) {
@@ -566,7 +572,8 @@ public:
         // Check for RandomizeBits mode, then clear it off so that size
         // check below still works.
         bool is_randomize_bits = dump_size & (1 << 16);
-        dump_size &= ~(1<<16);
+        bool has_divisor = dump_size & (1 << 17);
+        dump_size &= ~((1 << 16) | (1 << 17));
 
         if (dump_size != sizeof(T)) {
             printf("read_dump(): Data size mismatch.\n");
@@ -590,7 +597,9 @@ public:
             fread(&rand_res_bits, sizeof(rand_res_bits), 1, fp);
             fread(&rand_seed, sizeof(rand_seed), 1, fp);
 
-            RandomizeBits(rand_acc_bits, rand_res_bits, rand_seed);
+            float divisor = 1.0f;
+            if (has_divisor) fread(&divisor, sizeof(divisor), 1, fp);
+            RandomizeBits(rand_acc_bits, rand_res_bits, rand_seed, divisor);
         } else {
             for (int m=0; m<multis; m++) {
                 for (int b=0; b<batches; b++) {
@@ -602,7 +611,7 @@ public:
         }
     }
 
-    void RandomizeBits(int acc_bits, int res_bits=0, uint32_t seed=0, bool spam=false) {
+    void RandomizeBits(int acc_bits, int res_bits=0, uint32_t seed=0, float output_divisor=1.0f) {
         // For small integer types, avoid trying to generate more bits than
         // they can store.
         // This also avoids generating -128 values for signed 8-bit data
@@ -634,6 +643,7 @@ public:
         rand_res_bits=res_bits;
         rand_acc_bits=acc_bits;
         rand_seed=seed;
+        rand_divisor=output_divisor;
 
         std::mt19937_64 rand_gen(seed);
 
@@ -649,10 +659,7 @@ public:
                             int divisor = 1 << (acc_bits - res_bits + 1);
                             res = res / (double)divisor;
                         }
-                        data[(m*multi_stride) + (b * batch_stride) + (y*stride) + x] = res;
-                        if (spam) {
-                            printf("Random %d,%d: %f (%f)\n", acc_bits, res_bits, res, (double)data[(m*multi_stride) + (b * batch_stride) + (y*stride) + x]);
-                        }
+                        data[(m*multi_stride) + (b * batch_stride) + (y*stride) + x] = res / output_divisor;
                     }
                 }
             }

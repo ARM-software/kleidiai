@@ -32,41 +32,41 @@ static const GemmImplementation<int8_t, int8_t, int32_t> gemm_s8_methods[] =
 {
 {
     "sme2_interleaved_nomerge_s8s32_mopa_1VLx4VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_i8i32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_i8i32() && args._beta == 0.0f; },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<int32_t>();
                                return args._Nsize >= 8*VL || args._Msize <= VL || (2*VL < args._Msize && args._Msize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_s8s32_mopa_1VLx4VL, int8_t, int8_t, int32_t>(args); }
 },
 {
     "sme2_interleaved_nomerge_s8s32_mopa_4VLx1VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_i8i32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_i8i32() && args._beta == 0.0f; },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<int32_t>();
                                return args._Nsize <= VL || (2*VL < args._Nsize && args._Nsize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_s8s32_mopa_4VLx1VL, int8_t, int8_t, int32_t>(args); }
 },
 {
     "sme2_interleaved_nomerge_s8s32_mopa_2VLx2VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_i8i32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_i8i32() && args._beta == 0.0f; },
     nullptr,
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_s8s32_mopa_2VLx2VL, int8_t, int8_t, int32_t>(args); }
 },
 {
     "sme_interleaved_nomerge_s8s32_mopa_1VLx4VL",
-    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_i8i32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_i8i32() && args._beta == 0.0f; },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<int32_t>();
                                return args._Msize <= VL || (2*VL < args._Msize && args._Msize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_s8s32_mopa_1VLx4VL, int8_t, int8_t, int32_t>(args); }
 },
 {
     "sme_interleaved_nomerge_s8s32_mopa_4VLx1VL",
-    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_i8i32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_i8i32() && args._beta == 0.0f; },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<int32_t>();
                                return args._Nsize <= VL || (2*VL < args._Nsize && args._Nsize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_s8s32_mopa_4VLx1VL, int8_t, int8_t, int32_t>(args); }
 },
 {
     "sme_interleaved_nomerge_s8s32_mopa_2VLx2VL",
-    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_i8i32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_i8i32() && args._beta == 0.0f; },
     nullptr,
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_s8s32_mopa_2VLx2VL, int8_t, int8_t, int32_t>(args); }
 },

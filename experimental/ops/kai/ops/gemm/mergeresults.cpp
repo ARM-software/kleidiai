@@ -29,7 +29,6 @@ void MergeResults(const KernelArgs *args) {
     const auto *bias = static_cast<const Tout *>(args->bias);
     const int ldc = args->dst_stride / sizeof(Tout);
     const int y0 = 0, ymax = args->M, x0 = 0, xmax = args->N;
-    const bool append = args->accumulate;
     Tout output_min, output_max;
     std::memcpy(&output_min, &args->clamp_min.data, sizeof(Tout));
     std::memcpy(&output_max, &args->clamp_max.data, sizeof(Tout));
@@ -66,12 +65,16 @@ void MergeResults(const KernelArgs *args) {
                     Tout &r = out[(ybase + row) * ldc + xbase + col];
                     Tin v = in[row * width + col];
 
-                    if (append) {
-                        v += r;
+                    if (args->alpha != 1.0f) {
+                        v *= args->alpha;
                     }
-
-                    if (bias) {
-                        v += bias[xbase + col];
+                    if (args->beta != 0.0f) {
+                        const Tin source = bias ? bias[xbase + col] : r;
+                        if (args->beta == 1.0f) {
+                            v += source;
+                        } else {
+                            v += args->beta * source;
+                        }
                     }
 
                     v = std::max(minval, std::min(maxval, v));

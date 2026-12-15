@@ -42,34 +42,37 @@
 
 KAI_ASM_FUNCTION_TYPE(kai_ops_sme2_gemv_u8qa_dot_16VL)
 KAI_ASM_FUNCTION_LABEL(kai_ops_sme2_gemv_u8qa_dot_16VL)
-    stp x20, x21, [sp, -96]!
-    stp x22, x23, [sp, 16]
-    stp d8, d9, [sp, 32]
-    stp d10, d11, [sp, 48]
-    stp d12, d13, [sp, 64]
-    stp d14, d15, [sp, 80]
+    stp d8, d9, [sp, -64]!
+    stp d10, d11, [sp, 16]
+    stp d12, d13, [sp, 32]
+    stp d14, d15, [sp, 48]
     KAI_ASM_INST(0xd503477f)  // SMSTART ZA
-    mov x23, #0
-    ldr x22, [x0, #0x8]
-    cntw x21, ALL, MUL #4
-    mov x9, #0
-    ldr x1, [x0, #0x78]
+    mov x11, #0
+    ldr x13, [x0, #0x8]
+    cntw x12, ALL, MUL #4
     ptrue p2.b
+    ldr x4, [x0, #0x40]
     mov x3, #0x1
-    ldr x20, [x0, #0x10]
-    add x8, x22, x21
-    ldr x7, [x0, #0x30]
-    sub x8, x8, #0x1
+    ldr w2, [x0, #0x94]
+    add x10, x13, x12
+    ldr x1, [x0, #0x78]
+    cmp x4, #0
+    sub x10, x10, #0x1
+    ldr x9, [x0, #0x10]
+    csel x2, x2, XZR, EQ
+    udiv x10, x10, x12
+    ldr x8, [x0, #0x30]
+    tst w2, #0x7fffffff
+    add x2, x10, #0x3
+    ldr x7, [x0, #0x50]
+    cset x6, NE
     cmp x1, #0
-    ldr x6, [x0, #0x50]
-    udiv x8, x8, x21
-    cset x1, NE
-    add x2, x8, #0x3
-    orr x23, x23, x1, LSL #4
     and x2, x2, #0xfffffffffffffffc
+    cset x1, NE
+    mul x2, x2, x12
+    orr x6, x6, x1, LSL #4
     KAI_ASM_INST(0x25207811)  // ptrue pn9.b
-    mul x2, x2, x21
-    mul x2, x2, x20
+    mul x2, x2, x9
 KAI_ASM_LABEL(label_1)  // RHS size check loop
     cmp x2, #0x200, LSL #12
     blt label_2
@@ -83,28 +86,28 @@ KAI_ASM_LABEL(label_2)  // RHS do prefetch
     lsl x3, x3, #0x16
     orr x2, x2, x1
     orr x2, x2, x3
-    KAI_ASM_INST(0xf8a248fa)  // rprfm pldonce, x2, [x7]
+    KAI_ASM_INST(0xf8a2491a)  // rprfm pldonce, x2, [x8]
 KAI_ASM_LABEL(label_3)  // RHS prefetch exit
     ldr x5, [x0, #0x40]
     mov z11.s, #0
     mov z8.b, #0x1
-    bic x23, x23, #0x80000000
+    bic x6, x6, #0x80000000
 KAI_ASM_LABEL(label_4)  // Column loop
-    cmp x8, #0x4
+    cmp x10, #0x4
     bge label_34
-    cmp x8, #0x2
+    cmp x10, #0x2
     bgt label_24
     beq label_14
     ldr x4, [x0, #0x20]
-    mov x2, x20
-    mov x1, x22
-    mov x3, x20
+    mov x2, x9
+    mov x1, x13
+    mov x3, x9
     whilelt p1.b, XZR, x1
     KAI_ASM_INST(0x25a167f0)  // whilelt p8.s, XZR, x1, VLx4
     KAI_ASM_INST(0xf8a24898)  // rprfm pldmany, x2, [x4]
     cbz x5, label_5
     KAI_ASM_INST(0xa040c0ac)  // ld1w { z12.s-z15.s }, p8.s/Z, [x5]
-    KAI_ASM_INST(0xc0042d80)  // mova za.d[x9, #0], { z12.d-z15.d }
+    KAI_ASM_INST(0xc0046d80)  // mova za.d[x11, #0], { z12.d-z15.d }
     b label_6
 KAI_ASM_LABEL(label_5)  // Width 1: no bias
     KAI_ASM_INST(0xc00800ff)  // zero { zad0, zad1, zad2, zad3, zad4, zad5, zad6, zad7 }
@@ -113,21 +116,21 @@ KAI_ASM_LABEL(label_6)  // Width 1: setup done
     ble label_9
 KAI_ASM_LABEL(label_7)  // Width 1: Multiply loop: Main loop head
     whilelt p0.b, XZR, x3
-    KAI_ASM_INST(0xa04084e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7]
-    addvl x7, x7, #16
+    KAI_ASM_INST(0xa0408501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8]
+    addvl x8, x8, #16
     ld1rqb { z9.b }, p0/Z, [x4]
     add x4, x4, #0x10
-    KAI_ASM_INST(0xa04084f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xa04084f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b030)  // udot za.s[x9, 0], { z0.b-z3.b }, z9.b[0]
-    KAI_ASM_INST(0xa04084fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b730)  // udot za.s[x9, 0], { z24.b-z27.b }, z9.b[1]
-    KAI_ASM_INST(0xc159bab0)  // udot za.s[x9, 0], { z20.b-z23.b }, z9.b[2]
-    KAI_ASM_INST(0xc159bfb0)  // udot za.s[x9, 0], { z28.b-z31.b }, z9.b[3]
-    tbnz x23, #31, label_8
+    KAI_ASM_INST(0xa0408519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xa0408515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f030)  // udot za.s[x11, 0], { z0.b-z3.b }, z9.b[0]
+    KAI_ASM_INST(0xa040851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f730)  // udot za.s[x11, 0], { z24.b-z27.b }, z9.b[1]
+    KAI_ASM_INST(0xc159fab0)  // udot za.s[x11, 0], { z20.b-z23.b }, z9.b[2]
+    KAI_ASM_INST(0xc159ffb0)  // udot za.s[x11, 0], { z28.b-z31.b }, z9.b[3]
+    tbnz x6, #31, label_8
     udot z11.s, z9.b, z8.b
 KAI_ASM_LABEL(label_8)  // Width 1: Multiply loop: unique 1: skip row sum
     sub x3, x3, #0x10
@@ -135,30 +138,30 @@ KAI_ASM_LABEL(label_8)  // Width 1: Multiply loop: unique 1: skip row sum
     bgt label_7
 KAI_ASM_LABEL(label_9)  // Width 1: Multiply loop: Single iteration only
     whilelt p0.b, XZR, x3
-    KAI_ASM_INST(0xa04084f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
     ld1rqb { z9.b }, p0/Z, [x4]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b330)  // udot za.s[x9, 0], { z24.b-z27.b }, z9.b[0]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f330)  // udot za.s[x11, 0], { z24.b-z27.b }, z9.b[0]
     ble label_10
-    KAI_ASM_INST(0xa04084e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b430)  // udot za.s[x9, 0], { z0.b-z3.b }, z9.b[1]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f430)  // udot za.s[x11, 0], { z0.b-z3.b }, z9.b[1]
     ble label_10
-    KAI_ASM_INST(0xa04084fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa040851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159bbb0)  // udot za.s[x9, 0], { z28.b-z31.b }, z9.b[2]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159fbb0)  // udot za.s[x11, 0], { z28.b-z31.b }, z9.b[2]
     ble label_10
-    KAI_ASM_INST(0xa04084f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xc159be30)  // udot za.s[x9, 0], { z16.b-z19.b }, z9.b[3]
+    KAI_ASM_INST(0xa0408511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xc159fe30)  // udot za.s[x11, 0], { z16.b-z19.b }, z9.b[3]
 KAI_ASM_LABEL(label_10)  // Width 1: Multiply loop: multiply skip
-    tbnz x23, #31, label_11
+    tbnz x6, #31, label_11
     udot z11.s, z9.b, z8.b
 KAI_ASM_LABEL(label_11)  // Width 1: Multiply loop: unique 2: skip row sum
-    tbnz x23, #31, label_12
-    add x2, x0, #0x90
+    tbnz x6, #31, label_12
+    add x2, x0, #0x98
     mov x1, #0x4
     KAI_ASM_INST(0x8540c851)  // ld1rw { z17.s }, p2/Z, [x2]
     whilelt p0.s, XZR, x1
@@ -168,20 +171,20 @@ KAI_ASM_LABEL(label_11)  // Width 1: Multiply loop: unique 2: skip row sum
     mul z11.s, p2/M, z11.s, z17.s
 KAI_ASM_LABEL(label_12)  // Width 1: skip row sum fixup
     KAI_ASM_INST(0xc0904960)  // addha za0.s, p2/M, p2/M, z11.s
-    add x2, x0, #0x98
-    add x1, x0, #0x9c
+    add x1, x0, #0xa0
+    add x3, x0, #0xa4
     KAI_ASM_INST(0xc0904961)  // addha za1.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c84a)  // ld1rw { z10.s }, p2/Z, [x2]
-    add x3, x0, #0x94
-    add x2, x0, #0xa0
+    KAI_ASM_INST(0x8540c82a)  // ld1rw { z10.s }, p2/Z, [x1]
+    add x2, x0, #0x9c
+    add x1, x0, #0xa8
     KAI_ASM_INST(0xc0904962)  // addha za2.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c826)  // ld1rw { z6.s }, p2/Z, [x1]
-    add x1, x0, #0xa4
+    KAI_ASM_INST(0x8540c866)  // ld1rw { z6.s }, p2/Z, [x3]
+    add x0, x0, #0xac
     KAI_ASM_INST(0xc0904963)  // addha za3.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c867)  // ld1rw { z7.s }, p2/Z, [x3]
-    KAI_ASM_INST(0x8540c85e)  // ld1rw { z30.s }, p2/Z, [x2]
-    KAI_ASM_INST(0x8540c837)  // ld1rw { z23.s }, p2/Z, [x1]
-    KAI_ASM_INST(0xc0062c0c)  // mova { z12.d-z15.d }, za.d[x9, #0]
+    KAI_ASM_INST(0x8540c847)  // ld1rw { z7.s }, p2/Z, [x2]
+    KAI_ASM_INST(0x8540c83e)  // ld1rw { z30.s }, p2/Z, [x1]
+    KAI_ASM_INST(0x8540c817)  // ld1rw { z23.s }, p2/Z, [x0]
+    KAI_ASM_INST(0xc0066c0c)  // mova { z12.d-z15.d }, za.d[x11, #0]
     KAI_ASM_INST(0xc1aaac0c)  // sqdmulh { z12.s-z15.s }, { z12.s-z15.s }, z10.s
     KAI_ASM_INST(0xc1a6aa2c)  // srshl { z12.s-z15.s }, { z12.s-z15.s }, z6.s
     KAI_ASM_INST(0xc1a7ab0c)  // add { z12.s-z15.s }, { z12.s-z15.s }, z7.s
@@ -189,21 +192,21 @@ KAI_ASM_LABEL(label_12)  // Width 1: skip row sum fixup
     uzp1 z12.h, z12.h, z13.h
     uzp1 z19.h, z14.h, z15.h
     uzp1 z12.b, z12.b, z19.b
-    st1b { z12.b }, p1, [x6]
+    st1b { z12.b }, p1, [x7]
     b label_44
 KAI_ASM_LABEL(label_14)  // Width 2
     ldr x4, [x0, #0x20]
-    mov x2, x20
-    sub x1, x22, x21
-    mov x3, x20
+    mov x2, x9
+    sub x1, x13, x12
+    mov x3, x9
     whilelt p1.b, XZR, x1
     KAI_ASM_INST(0x25a167f0)  // whilelt p8.s, XZR, x1, VLx4
     KAI_ASM_INST(0xf8a24898)  // rprfm pldmany, x2, [x4]
     cbz x5, label_15
     KAI_ASM_INST(0xa040c4a4)  // ld1w { z4.s-z7.s }, pn9.b/Z, [x5]
     KAI_ASM_INST(0xa041c0a0)  // ld1w { z0.s-z3.s }, p8.s/Z, [x5, #0x4, MUL VL]
-    KAI_ASM_INST(0xc0042c80)  // mova za.d[x9, #0], { z4.d-z7.d }
-    KAI_ASM_INST(0xc0042c01)  // mova za.d[x9, #1], { z0.d-z3.d }
+    KAI_ASM_INST(0xc0046c80)  // mova za.d[x11, #0], { z4.d-z7.d }
+    KAI_ASM_INST(0xc0046c01)  // mova za.d[x11, #1], { z0.d-z3.d }
     b label_16
 KAI_ASM_LABEL(label_15)  // Width 2: no bias
     KAI_ASM_INST(0xc00800ff)  // zero { zad0, zad1, zad2, zad3, zad4, zad5, zad6, zad7 }
@@ -212,29 +215,29 @@ KAI_ASM_LABEL(label_16)  // Width 2: setup done
     ble label_19
 KAI_ASM_LABEL(label_17)  // Width 2: Multiply loop: Main loop head
     whilelt p0.b, XZR, x3
-    KAI_ASM_INST(0xa04084f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8]
     ld1rqb { z9.b }, p0/Z, [x4]
     add x4, x4, #0x10
-    KAI_ASM_INST(0xa04184f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xa04084f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xc159b2b0)  // udot za.s[x9, 0], { z20.b-z23.b }, z9.b[0]
-    KAI_ASM_INST(0xa04184f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b331)  // udot za.s[x9, 1], { z24.b-z27.b }, z9.b[0]
-    KAI_ASM_INST(0xa04084fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xa04184e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xa04084ed)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xc159b630)  // udot za.s[x9, 0], { z16.b-z19.b }, z9.b[1]
-    KAI_ASM_INST(0xa04184f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b6b1)  // udot za.s[x9, 1], { z20.b-z23.b }, z9.b[1]
-    KAI_ASM_INST(0xc159bbb0)  // udot za.s[x9, 0], { z28.b-z31.b }, z9.b[2]
-    KAI_ASM_INST(0xc159b831)  // udot za.s[x9, 1], { z0.b-z3.b }, z9.b[2]
-    KAI_ASM_INST(0xc159bdb0)  // udot za.s[x9, 0], { z12.b-z15.b }, z9.b[3]
-    KAI_ASM_INST(0xc159be31)  // udot za.s[x9, 1], { z16.b-z19.b }, z9.b[3]
-    tbnz x23, #31, label_18
+    KAI_ASM_INST(0xa0418519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xa0408511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xc159f2b0)  // udot za.s[x11, 0], { z20.b-z23.b }, z9.b[0]
+    KAI_ASM_INST(0xa0418515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f331)  // udot za.s[x11, 1], { z24.b-z27.b }, z9.b[0]
+    KAI_ASM_INST(0xa040851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xa0418501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xa040850d)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xc159f630)  // udot za.s[x11, 0], { z16.b-z19.b }, z9.b[1]
+    KAI_ASM_INST(0xa0418511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f6b1)  // udot za.s[x11, 1], { z20.b-z23.b }, z9.b[1]
+    KAI_ASM_INST(0xc159fbb0)  // udot za.s[x11, 0], { z28.b-z31.b }, z9.b[2]
+    KAI_ASM_INST(0xc159f831)  // udot za.s[x11, 1], { z0.b-z3.b }, z9.b[2]
+    KAI_ASM_INST(0xc159fdb0)  // udot za.s[x11, 0], { z12.b-z15.b }, z9.b[3]
+    KAI_ASM_INST(0xc159fe31)  // udot za.s[x11, 1], { z16.b-z19.b }, z9.b[3]
+    tbnz x6, #31, label_18
     udot z11.s, z9.b, z8.b
 KAI_ASM_LABEL(label_18)  // Width 2: Multiply loop: unique 3: skip row sum
     sub x3, x3, #0x10
@@ -242,38 +245,38 @@ KAI_ASM_LABEL(label_18)  // Width 2: Multiply loop: unique 3: skip row sum
     bgt label_17
 KAI_ASM_LABEL(label_19)  // Width 2: Multiply loop: Single iteration only
     whilelt p0.b, XZR, x3
-    KAI_ASM_INST(0xa04084e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
     ld1rqb { z9.b }, p0/Z, [x4]
-    KAI_ASM_INST(0xa04184f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b030)  // udot za.s[x9, 0], { z0.b-z3.b }, z9.b[0]
-    KAI_ASM_INST(0xc159b331)  // udot za.s[x9, 1], { z24.b-z27.b }, z9.b[0]
+    KAI_ASM_INST(0xa0418519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f030)  // udot za.s[x11, 0], { z0.b-z3.b }, z9.b[0]
+    KAI_ASM_INST(0xc159f331)  // udot za.s[x11, 1], { z24.b-z27.b }, z9.b[0]
     ble label_20
-    KAI_ASM_INST(0xa04084f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
-    KAI_ASM_INST(0xa04184f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b630)  // udot za.s[x9, 0], { z16.b-z19.b }, z9.b[1]
-    KAI_ASM_INST(0xc159b731)  // udot za.s[x9, 1], { z24.b-z27.b }, z9.b[1]
+    KAI_ASM_INST(0xa0418519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f630)  // udot za.s[x11, 0], { z16.b-z19.b }, z9.b[1]
+    KAI_ASM_INST(0xc159f731)  // udot za.s[x11, 1], { z24.b-z27.b }, z9.b[1]
     ble label_20
-    KAI_ASM_INST(0xa04084fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa040851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
-    KAI_ASM_INST(0xa04184e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159bbb0)  // udot za.s[x9, 0], { z28.b-z31.b }, z9.b[2]
-    KAI_ASM_INST(0xc159b831)  // udot za.s[x9, 1], { z0.b-z3.b }, z9.b[2]
+    KAI_ASM_INST(0xa0418501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159fbb0)  // udot za.s[x11, 0], { z28.b-z31.b }, z9.b[2]
+    KAI_ASM_INST(0xc159f831)  // udot za.s[x11, 1], { z0.b-z3.b }, z9.b[2]
     ble label_20
-    KAI_ASM_INST(0xa04084f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xa04184f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xc159beb0)  // udot za.s[x9, 0], { z20.b-z23.b }, z9.b[3]
-    KAI_ASM_INST(0xc159bf31)  // udot za.s[x9, 1], { z24.b-z27.b }, z9.b[3]
+    KAI_ASM_INST(0xa0408515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xa0418519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xc159feb0)  // udot za.s[x11, 0], { z20.b-z23.b }, z9.b[3]
+    KAI_ASM_INST(0xc159ff31)  // udot za.s[x11, 1], { z24.b-z27.b }, z9.b[3]
 KAI_ASM_LABEL(label_20)  // Width 2: Multiply loop: multiply skip
-    tbnz x23, #31, label_21
+    tbnz x6, #31, label_21
     udot z11.s, z9.b, z8.b
 KAI_ASM_LABEL(label_21)  // Width 2: Multiply loop: unique 4: skip row sum
-    tbnz x23, #31, label_22
-    add x2, x0, #0x90
+    tbnz x6, #31, label_22
+    add x2, x0, #0x98
     mov x1, #0x4
     KAI_ASM_INST(0x8540c841)  // ld1rw { z1.s }, p2/Z, [x2]
     whilelt p0.s, XZR, x1
@@ -283,21 +286,21 @@ KAI_ASM_LABEL(label_21)  // Width 2: Multiply loop: unique 4: skip row sum
     mul z11.s, p2/M, z11.s, z1.s
 KAI_ASM_LABEL(label_22)  // Width 2: skip row sum fixup
     KAI_ASM_INST(0xc0904960)  // addha za0.s, p2/M, p2/M, z11.s
-    add x2, x0, #0x98
-    add x1, x0, #0x9c
+    add x1, x0, #0xa0
+    add x3, x0, #0xa4
     KAI_ASM_INST(0xc0904961)  // addha za1.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c842)  // ld1rw { z2.s }, p2/Z, [x2]
-    add x3, x0, #0x94
-    add x2, x0, #0xa0
+    KAI_ASM_INST(0x8540c822)  // ld1rw { z2.s }, p2/Z, [x1]
+    add x2, x0, #0x9c
+    add x1, x0, #0xa8
     KAI_ASM_INST(0xc0904962)  // addha za2.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c823)  // ld1rw { z3.s }, p2/Z, [x1]
-    add x1, x0, #0xa4
+    KAI_ASM_INST(0x8540c863)  // ld1rw { z3.s }, p2/Z, [x3]
+    add x0, x0, #0xac
     KAI_ASM_INST(0xc0904963)  // addha za3.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c869)  // ld1rw { z9.s }, p2/Z, [x3]
-    KAI_ASM_INST(0x8540c846)  // ld1rw { z6.s }, p2/Z, [x2]
-    KAI_ASM_INST(0x8540c83d)  // ld1rw { z29.s }, p2/Z, [x1]
-    KAI_ASM_INST(0xc0062c14)  // mova { z20.d-z23.d }, za.d[x9, #0]
-    KAI_ASM_INST(0xc0062c2c)  // mova { z12.d-z15.d }, za.d[x9, #1]
+    KAI_ASM_INST(0x8540c849)  // ld1rw { z9.s }, p2/Z, [x2]
+    KAI_ASM_INST(0x8540c826)  // ld1rw { z6.s }, p2/Z, [x1]
+    KAI_ASM_INST(0x8540c81d)  // ld1rw { z29.s }, p2/Z, [x0]
+    KAI_ASM_INST(0xc0066c14)  // mova { z20.d-z23.d }, za.d[x11, #0]
+    KAI_ASM_INST(0xc0066c2c)  // mova { z12.d-z15.d }, za.d[x11, #1]
     KAI_ASM_INST(0xc1a2ac14)  // sqdmulh { z20.s-z23.s }, { z20.s-z23.s }, z2.s
     KAI_ASM_INST(0xc1a2ac0c)  // sqdmulh { z12.s-z15.s }, { z12.s-z15.s }, z2.s
     KAI_ASM_INST(0xc1a3aa34)  // srshl { z20.s-z23.s }, { z20.s-z23.s }, z3.s
@@ -312,15 +315,15 @@ KAI_ASM_LABEL(label_22)  // Width 2: skip row sum fixup
     uzp1 z24.h, z14.h, z15.h
     uzp1 z20.b, z20.b, z16.b
     uzp1 z12.b, z12.b, z24.b
-    st1b { z20.b }, p2, [x6]
-    st1b { z12.b }, p1, [x6, #1, MUL VL]
+    st1b { z20.b }, p2, [x7]
+    st1b { z12.b }, p1, [x7, #1, MUL VL]
     b label_44
 KAI_ASM_LABEL(label_24)  // Width 3
     ldr x4, [x0, #0x20]
     mov x1, #0x2
-    mov x2, x20
-    msub x1, x21, x1, x22
-    mov x3, x20
+    mov x2, x9
+    msub x1, x12, x1, x13
+    mov x3, x9
     whilelt p1.b, XZR, x1
     KAI_ASM_INST(0x25a167f0)  // whilelt p8.s, XZR, x1, VLx4
     KAI_ASM_INST(0xf8a24898)  // rprfm pldmany, x2, [x4]
@@ -328,9 +331,9 @@ KAI_ASM_LABEL(label_24)  // Width 3
     KAI_ASM_INST(0xa040c4b4)  // ld1w { z20.s-z23.s }, pn9.b/Z, [x5]
     KAI_ASM_INST(0xa041c4b0)  // ld1w { z16.s-z19.s }, pn9.b/Z, [x5, #0x4, MUL VL]
     KAI_ASM_INST(0xa042c0ac)  // ld1w { z12.s-z15.s }, p8.s/Z, [x5, #0x8, MUL VL]
-    KAI_ASM_INST(0xc0042e80)  // mova za.d[x9, #0], { z20.d-z23.d }
-    KAI_ASM_INST(0xc0042e01)  // mova za.d[x9, #1], { z16.d-z19.d }
-    KAI_ASM_INST(0xc0042d82)  // mova za.d[x9, #2], { z12.d-z15.d }
+    KAI_ASM_INST(0xc0046e80)  // mova za.d[x11, #0], { z20.d-z23.d }
+    KAI_ASM_INST(0xc0046e01)  // mova za.d[x11, #1], { z16.d-z19.d }
+    KAI_ASM_INST(0xc0046d82)  // mova za.d[x11, #2], { z12.d-z15.d }
     b label_26
 KAI_ASM_LABEL(label_25)  // Width 3: no bias
     KAI_ASM_INST(0xc00800ff)  // zero { zad0, zad1, zad2, zad3, zad4, zad5, zad6, zad7 }
@@ -339,37 +342,37 @@ KAI_ASM_LABEL(label_26)  // Width 3: setup done
     ble label_29
 KAI_ASM_LABEL(label_27)  // Width 3: Multiply loop: Main loop head
     whilelt p0.b, XZR, x3
-    KAI_ASM_INST(0xa04084fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa040851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8]
     ld1rqb { z9.b }, p0/Z, [x4]
     add x4, x4, #0x10
-    KAI_ASM_INST(0xa04184f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284ed)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b3b0)  // udot za.s[x9, 0], { z28.b-z31.b }, z9.b[0]
-    KAI_ASM_INST(0xa04084f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xc159b231)  // udot za.s[x9, 1], { z16.b-z19.b }, z9.b[0]
-    KAI_ASM_INST(0xa04184fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xc159b1b2)  // udot za.s[x9, 2], { z12.b-z15.b }, z9.b[0]
-    KAI_ASM_INST(0xa04284f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xa04084ed)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xc159b730)  // udot za.s[x9, 0], { z24.b-z27.b }, z9.b[1]
-    KAI_ASM_INST(0xa04184e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xc159b7b1)  // udot za.s[x9, 1], { z28.b-z31.b }, z9.b[1]
-    KAI_ASM_INST(0xa04284fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b632)  // udot za.s[x9, 2], { z16.b-z19.b }, z9.b[1]
-    KAI_ASM_INST(0xa04084f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xa04184f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xc159b9b0)  // udot za.s[x9, 0], { z12.b-z15.b }, z9.b[2]
-    KAI_ASM_INST(0xa04284f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b831)  // udot za.s[x9, 1], { z0.b-z3.b }, z9.b[2]
-    KAI_ASM_INST(0xc159bbb2)  // udot za.s[x9, 2], { z28.b-z31.b }, z9.b[2]
-    KAI_ASM_INST(0xc159beb0)  // udot za.s[x9, 0], { z20.b-z23.b }, z9.b[3]
-    KAI_ASM_INST(0xc159bf31)  // udot za.s[x9, 1], { z24.b-z27.b }, z9.b[3]
-    KAI_ASM_INST(0xc159be32)  // udot za.s[x9, 2], { z16.b-z19.b }, z9.b[3]
-    tbnz x23, #31, label_28
+    KAI_ASM_INST(0xa0418511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa042850d)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f3b0)  // udot za.s[x11, 0], { z28.b-z31.b }, z9.b[0]
+    KAI_ASM_INST(0xa0408519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xc159f231)  // udot za.s[x11, 1], { z16.b-z19.b }, z9.b[0]
+    KAI_ASM_INST(0xa041851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xc159f1b2)  // udot za.s[x11, 2], { z12.b-z15.b }, z9.b[0]
+    KAI_ASM_INST(0xa0428511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xa040850d)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xc159f730)  // udot za.s[x11, 0], { z24.b-z27.b }, z9.b[1]
+    KAI_ASM_INST(0xa0418501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xc159f7b1)  // udot za.s[x11, 1], { z28.b-z31.b }, z9.b[1]
+    KAI_ASM_INST(0xa042851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f632)  // udot za.s[x11, 2], { z16.b-z19.b }, z9.b[1]
+    KAI_ASM_INST(0xa0408515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xa0418519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xc159f9b0)  // udot za.s[x11, 0], { z12.b-z15.b }, z9.b[2]
+    KAI_ASM_INST(0xa0428511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f831)  // udot za.s[x11, 1], { z0.b-z3.b }, z9.b[2]
+    KAI_ASM_INST(0xc159fbb2)  // udot za.s[x11, 2], { z28.b-z31.b }, z9.b[2]
+    KAI_ASM_INST(0xc159feb0)  // udot za.s[x11, 0], { z20.b-z23.b }, z9.b[3]
+    KAI_ASM_INST(0xc159ff31)  // udot za.s[x11, 1], { z24.b-z27.b }, z9.b[3]
+    KAI_ASM_INST(0xc159fe32)  // udot za.s[x11, 2], { z16.b-z19.b }, z9.b[3]
+    tbnz x6, #31, label_28
     udot z11.s, z9.b, z8.b
 KAI_ASM_LABEL(label_28)  // Width 3: Multiply loop: unique 5: skip row sum
     sub x3, x3, #0x10
@@ -377,46 +380,46 @@ KAI_ASM_LABEL(label_28)  // Width 3: Multiply loop: unique 5: skip row sum
     bgt label_27
 KAI_ASM_LABEL(label_29)  // Width 3: Multiply loop: Single iteration only
     whilelt p0.b, XZR, x3
-    KAI_ASM_INST(0xa04084ed)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa040850d)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
     ld1rqb { z9.b }, p0/Z, [x4]
-    KAI_ASM_INST(0xa04184e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b1b0)  // udot za.s[x9, 0], { z12.b-z15.b }, z9.b[0]
-    KAI_ASM_INST(0xc159b031)  // udot za.s[x9, 1], { z0.b-z3.b }, z9.b[0]
-    KAI_ASM_INST(0xc159b3b2)  // udot za.s[x9, 2], { z28.b-z31.b }, z9.b[0]
+    KAI_ASM_INST(0xa0418501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa042851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f1b0)  // udot za.s[x11, 0], { z12.b-z15.b }, z9.b[0]
+    KAI_ASM_INST(0xc159f031)  // udot za.s[x11, 1], { z0.b-z3.b }, z9.b[0]
+    KAI_ASM_INST(0xc159f3b2)  // udot za.s[x11, 2], { z28.b-z31.b }, z9.b[0]
     ble label_30
-    KAI_ASM_INST(0xa04084e5)  // ldnt1b { z4.b-z7.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408505)  // ldnt1b { z4.b-z7.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
-    KAI_ASM_INST(0xa04184f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b4b0)  // udot za.s[x9, 0], { z4.b-z7.b }, z9.b[1]
-    KAI_ASM_INST(0xc159b731)  // udot za.s[x9, 1], { z24.b-z27.b }, z9.b[1]
-    KAI_ASM_INST(0xc159b632)  // udot za.s[x9, 2], { z16.b-z19.b }, z9.b[1]
+    KAI_ASM_INST(0xa0418519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa0428511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f4b0)  // udot za.s[x11, 0], { z4.b-z7.b }, z9.b[1]
+    KAI_ASM_INST(0xc159f731)  // udot za.s[x11, 1], { z24.b-z27.b }, z9.b[1]
+    KAI_ASM_INST(0xc159f632)  // udot za.s[x11, 2], { z16.b-z19.b }, z9.b[1]
     ble label_30
-    KAI_ASM_INST(0xa04084fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa040851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
-    KAI_ASM_INST(0xa04184e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159bbb0)  // udot za.s[x9, 0], { z28.b-z31.b }, z9.b[2]
-    KAI_ASM_INST(0xc159b831)  // udot za.s[x9, 1], { z0.b-z3.b }, z9.b[2]
-    KAI_ASM_INST(0xc159bb32)  // udot za.s[x9, 2], { z24.b-z27.b }, z9.b[2]
+    KAI_ASM_INST(0xa0418501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa0428519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159fbb0)  // udot za.s[x11, 0], { z28.b-z31.b }, z9.b[2]
+    KAI_ASM_INST(0xc159f831)  // udot za.s[x11, 1], { z0.b-z3.b }, z9.b[2]
+    KAI_ASM_INST(0xc159fb32)  // udot za.s[x11, 2], { z24.b-z27.b }, z9.b[2]
     ble label_30
-    KAI_ASM_INST(0xa04084e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xa04184f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xc159bc30)  // udot za.s[x9, 0], { z0.b-z3.b }, z9.b[3]
-    KAI_ASM_INST(0xc159beb1)  // udot za.s[x9, 1], { z20.b-z23.b }, z9.b[3]
-    KAI_ASM_INST(0xc159be32)  // udot za.s[x9, 2], { z16.b-z19.b }, z9.b[3]
+    KAI_ASM_INST(0xa0408501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xa0418515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa0428511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xc159fc30)  // udot za.s[x11, 0], { z0.b-z3.b }, z9.b[3]
+    KAI_ASM_INST(0xc159feb1)  // udot za.s[x11, 1], { z20.b-z23.b }, z9.b[3]
+    KAI_ASM_INST(0xc159fe32)  // udot za.s[x11, 2], { z16.b-z19.b }, z9.b[3]
 KAI_ASM_LABEL(label_30)  // Width 3: Multiply loop: multiply skip
-    tbnz x23, #31, label_31
+    tbnz x6, #31, label_31
     udot z11.s, z9.b, z8.b
 KAI_ASM_LABEL(label_31)  // Width 3: Multiply loop: unique 6: skip row sum
-    tbnz x23, #31, label_32
-    add x2, x0, #0x90
+    tbnz x6, #31, label_32
+    add x2, x0, #0x98
     mov x1, #0x4
     KAI_ASM_INST(0x8540c850)  // ld1rw { z16.s }, p2/Z, [x2]
     whilelt p0.s, XZR, x1
@@ -426,22 +429,22 @@ KAI_ASM_LABEL(label_31)  // Width 3: Multiply loop: unique 6: skip row sum
     mul z11.s, p2/M, z11.s, z16.s
 KAI_ASM_LABEL(label_32)  // Width 3: skip row sum fixup
     KAI_ASM_INST(0xc0904960)  // addha za0.s, p2/M, p2/M, z11.s
-    add x2, x0, #0x98
-    add x1, x0, #0x9c
+    add x1, x0, #0xa0
+    add x3, x0, #0xa4
     KAI_ASM_INST(0xc0904961)  // addha za1.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c842)  // ld1rw { z2.s }, p2/Z, [x2]
-    add x3, x0, #0x94
-    add x2, x0, #0xa0
+    KAI_ASM_INST(0x8540c822)  // ld1rw { z2.s }, p2/Z, [x1]
+    add x2, x0, #0x9c
+    add x1, x0, #0xa8
     KAI_ASM_INST(0xc0904962)  // addha za2.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c821)  // ld1rw { z1.s }, p2/Z, [x1]
-    add x1, x0, #0xa4
+    KAI_ASM_INST(0x8540c861)  // ld1rw { z1.s }, p2/Z, [x3]
+    add x0, x0, #0xac
     KAI_ASM_INST(0xc0904963)  // addha za3.s, p2/M, p2/M, z11.s
-    KAI_ASM_INST(0x8540c860)  // ld1rw { z0.s }, p2/Z, [x3]
-    KAI_ASM_INST(0x8540c855)  // ld1rw { z21.s }, p2/Z, [x2]
-    KAI_ASM_INST(0x8540c834)  // ld1rw { z20.s }, p2/Z, [x1]
-    KAI_ASM_INST(0xc0062c1c)  // mova { z28.d-z31.d }, za.d[x9, #0]
-    KAI_ASM_INST(0xc0062c2c)  // mova { z12.d-z15.d }, za.d[x9, #1]
-    KAI_ASM_INST(0xc0062c50)  // mova { z16.d-z19.d }, za.d[x9, #2]
+    KAI_ASM_INST(0x8540c840)  // ld1rw { z0.s }, p2/Z, [x2]
+    KAI_ASM_INST(0x8540c835)  // ld1rw { z21.s }, p2/Z, [x1]
+    KAI_ASM_INST(0x8540c814)  // ld1rw { z20.s }, p2/Z, [x0]
+    KAI_ASM_INST(0xc0066c1c)  // mova { z28.d-z31.d }, za.d[x11, #0]
+    KAI_ASM_INST(0xc0066c2c)  // mova { z12.d-z15.d }, za.d[x11, #1]
+    KAI_ASM_INST(0xc0066c50)  // mova { z16.d-z19.d }, za.d[x11, #2]
     KAI_ASM_INST(0xc1a2ac1c)  // sqdmulh { z28.s-z31.s }, { z28.s-z31.s }, z2.s
     KAI_ASM_INST(0xc1a2ac0c)  // sqdmulh { z12.s-z15.s }, { z12.s-z15.s }, z2.s
     KAI_ASM_INST(0xc1a2ac10)  // sqdmulh { z16.s-z19.s }, { z16.s-z19.s }, z2.s
@@ -463,16 +466,16 @@ KAI_ASM_LABEL(label_32)  // Width 3: skip row sum fixup
     uzp1 z28.b, z28.b, z21.b
     uzp1 z12.b, z12.b, z20.b
     uzp1 z16.b, z16.b, z17.b
-    st1b { z28.b }, p2, [x6]
-    st1b { z12.b }, p2, [x6, #1, MUL VL]
-    st1b { z16.b }, p1, [x6, #2, MUL VL]
+    st1b { z28.b }, p2, [x7]
+    st1b { z12.b }, p2, [x7, #1, MUL VL]
+    st1b { z16.b }, p1, [x7, #2, MUL VL]
     b label_44
 KAI_ASM_LABEL(label_34)  // Width 4
     ldr x4, [x0, #0x20]
     mov x1, #0x3
-    mov x2, x20
-    msub x1, x21, x1, x22
-    mov x3, x20
+    mov x2, x9
+    msub x1, x12, x1, x13
+    mov x3, x9
     whilelt p1.b, XZR, x1
     KAI_ASM_INST(0x25a167f0)  // whilelt p8.s, XZR, x1, VLx4
     KAI_ASM_INST(0xf8a24898)  // rprfm pldmany, x2, [x4]
@@ -481,11 +484,11 @@ KAI_ASM_LABEL(label_34)  // Width 4
     KAI_ASM_INST(0xa041c4ac)  // ld1w { z12.s-z15.s }, pn9.b/Z, [x5, #0x4, MUL VL]
     KAI_ASM_INST(0xa042c4b0)  // ld1w { z16.s-z19.s }, pn9.b/Z, [x5, #0x8, MUL VL]
     KAI_ASM_INST(0xa043c0b4)  // ld1w { z20.s-z23.s }, p8.s/Z, [x5, #0xc, MUL VL]
-    KAI_ASM_INST(0xc0042c00)  // mova za.d[x9, #0], { z0.d-z3.d }
+    KAI_ASM_INST(0xc0046c00)  // mova za.d[x11, #0], { z0.d-z3.d }
     addvl x5, x5, #16
-    KAI_ASM_INST(0xc0042d81)  // mova za.d[x9, #1], { z12.d-z15.d }
-    KAI_ASM_INST(0xc0042e02)  // mova za.d[x9, #2], { z16.d-z19.d }
-    KAI_ASM_INST(0xc0042e83)  // mova za.d[x9, #3], { z20.d-z23.d }
+    KAI_ASM_INST(0xc0046d81)  // mova za.d[x11, #1], { z12.d-z15.d }
+    KAI_ASM_INST(0xc0046e02)  // mova za.d[x11, #2], { z16.d-z19.d }
+    KAI_ASM_INST(0xc0046e83)  // mova za.d[x11, #3], { z20.d-z23.d }
     b label_36
 KAI_ASM_LABEL(label_35)  // Width 4: no bias
     KAI_ASM_INST(0xc00800ff)  // zero { zad0, zad1, zad2, zad3, zad4, zad5, zad6, zad7 }
@@ -494,45 +497,45 @@ KAI_ASM_LABEL(label_36)  // Width 4: setup done
     ble label_39
 KAI_ASM_LABEL(label_37)  // Width 4: Multiply loop: Main loop head
     whilelt p0.b, XZR, x3
-    KAI_ASM_INST(0xa04084e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8]
     ld1rqb { z9.b }, p0/Z, [x4]
     add x4, x4, #0x10
-    KAI_ASM_INST(0xa04184f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xa04384f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0xc, MUL VL]
-    KAI_ASM_INST(0xc159b030)  // udot za.s[x9, 0], { z0.b-z3.b }, z9.b[0]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b2b1)  // udot za.s[x9, 1], { z20.b-z23.b }, z9.b[0]
-    KAI_ASM_INST(0xa04084e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xc159b3b2)  // udot za.s[x9, 2], { z28.b-z31.b }, z9.b[0]
-    KAI_ASM_INST(0xa04184fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xc159b333)  // udot za.s[x9, 3], { z24.b-z27.b }, z9.b[0]
-    KAI_ASM_INST(0xa04284f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xa04384ed)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x7, #0xc, MUL VL]
-    KAI_ASM_INST(0xc159b430)  // udot za.s[x9, 0], { z0.b-z3.b }, z9.b[1]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b7b1)  // udot za.s[x9, 1], { z28.b-z31.b }, z9.b[1]
-    KAI_ASM_INST(0xa04084f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xc159b632)  // udot za.s[x9, 2], { z16.b-z19.b }, z9.b[1]
-    KAI_ASM_INST(0xa04184fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xc159b5b3)  // udot za.s[x9, 3], { z12.b-z15.b }, z9.b[1]
-    KAI_ASM_INST(0xa04284e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xa04384ed)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x7, #0xc, MUL VL]
-    KAI_ASM_INST(0xc159bab0)  // udot za.s[x9, 0], { z20.b-z23.b }, z9.b[2]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159bbb1)  // udot za.s[x9, 1], { z28.b-z31.b }, z9.b[2]
-    KAI_ASM_INST(0xa04084f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xc159b832)  // udot za.s[x9, 2], { z0.b-z3.b }, z9.b[2]
-    KAI_ASM_INST(0xa04184f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xc159b9b3)  // udot za.s[x9, 3], { z12.b-z15.b }, z9.b[2]
-    KAI_ASM_INST(0xa04284e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xa04384f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0xc, MUL VL]
-    KAI_ASM_INST(0xc159bf30)  // udot za.s[x9, 0], { z24.b-z27.b }, z9.b[3]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159beb1)  // udot za.s[x9, 1], { z20.b-z23.b }, z9.b[3]
-    KAI_ASM_INST(0xc159bc32)  // udot za.s[x9, 2], { z0.b-z3.b }, z9.b[3]
-    KAI_ASM_INST(0xc159be33)  // udot za.s[x9, 3], { z16.b-z19.b }, z9.b[3]
-    tbnz x23, #31, label_38
+    KAI_ASM_INST(0xa0418515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa042851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xa0438519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0xc, MUL VL]
+    KAI_ASM_INST(0xc159f030)  // udot za.s[x11, 0], { z0.b-z3.b }, z9.b[0]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f2b1)  // udot za.s[x11, 1], { z20.b-z23.b }, z9.b[0]
+    KAI_ASM_INST(0xa0408501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xc159f3b2)  // udot za.s[x11, 2], { z28.b-z31.b }, z9.b[0]
+    KAI_ASM_INST(0xa041851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xc159f333)  // udot za.s[x11, 3], { z24.b-z27.b }, z9.b[0]
+    KAI_ASM_INST(0xa0428511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xa043850d)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x8, #0xc, MUL VL]
+    KAI_ASM_INST(0xc159f430)  // udot za.s[x11, 0], { z0.b-z3.b }, z9.b[1]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f7b1)  // udot za.s[x11, 1], { z28.b-z31.b }, z9.b[1]
+    KAI_ASM_INST(0xa0408515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xc159f632)  // udot za.s[x11, 2], { z16.b-z19.b }, z9.b[1]
+    KAI_ASM_INST(0xa041851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xc159f5b3)  // udot za.s[x11, 3], { z12.b-z15.b }, z9.b[1]
+    KAI_ASM_INST(0xa0428501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xa043850d)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x8, #0xc, MUL VL]
+    KAI_ASM_INST(0xc159fab0)  // udot za.s[x11, 0], { z20.b-z23.b }, z9.b[2]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159fbb1)  // udot za.s[x11, 1], { z28.b-z31.b }, z9.b[2]
+    KAI_ASM_INST(0xa0408519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xc159f832)  // udot za.s[x11, 2], { z0.b-z3.b }, z9.b[2]
+    KAI_ASM_INST(0xa0418515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xc159f9b3)  // udot za.s[x11, 3], { z12.b-z15.b }, z9.b[2]
+    KAI_ASM_INST(0xa0428501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xa0438511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0xc, MUL VL]
+    KAI_ASM_INST(0xc159ff30)  // udot za.s[x11, 0], { z24.b-z27.b }, z9.b[3]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159feb1)  // udot za.s[x11, 1], { z20.b-z23.b }, z9.b[3]
+    KAI_ASM_INST(0xc159fc32)  // udot za.s[x11, 2], { z0.b-z3.b }, z9.b[3]
+    KAI_ASM_INST(0xc159fe33)  // udot za.s[x11, 3], { z16.b-z19.b }, z9.b[3]
+    tbnz x6, #31, label_38
     udot z11.s, z9.b, z8.b
 KAI_ASM_LABEL(label_38)  // Width 4: Multiply loop: unique 7: skip row sum
     sub x3, x3, #0x10
@@ -540,82 +543,82 @@ KAI_ASM_LABEL(label_38)  // Width 4: Multiply loop: unique 7: skip row sum
     bgt label_37
 KAI_ASM_LABEL(label_39)  // Width 4: Multiply loop: Single iteration only
     whilelt p0.b, XZR, x3
-    KAI_ASM_INST(0xa04084e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
     ld1rqb { z9.b }, p0/Z, [x4]
-    KAI_ASM_INST(0xa04184f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xa04384f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0xc, MUL VL]
-    KAI_ASM_INST(0xc159b030)  // udot za.s[x9, 0], { z0.b-z3.b }, z9.b[0]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b2b1)  // udot za.s[x9, 1], { z20.b-z23.b }, z9.b[0]
-    KAI_ASM_INST(0xc159b3b2)  // udot za.s[x9, 2], { z28.b-z31.b }, z9.b[0]
-    KAI_ASM_INST(0xc159b233)  // udot za.s[x9, 3], { z16.b-z19.b }, z9.b[0]
+    KAI_ASM_INST(0xa0418515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa042851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xa0438511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0xc, MUL VL]
+    KAI_ASM_INST(0xc159f030)  // udot za.s[x11, 0], { z0.b-z3.b }, z9.b[0]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f2b1)  // udot za.s[x11, 1], { z20.b-z23.b }, z9.b[0]
+    KAI_ASM_INST(0xc159f3b2)  // udot za.s[x11, 2], { z28.b-z31.b }, z9.b[0]
+    KAI_ASM_INST(0xc159f233)  // udot za.s[x11, 3], { z16.b-z19.b }, z9.b[0]
     ble label_40
-    KAI_ASM_INST(0xa04084e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
-    KAI_ASM_INST(0xa04184f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xa04384f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0xc, MUL VL]
-    KAI_ASM_INST(0xc159b430)  // udot za.s[x9, 0], { z0.b-z3.b }, z9.b[1]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b731)  // udot za.s[x9, 1], { z24.b-z27.b }, z9.b[1]
-    KAI_ASM_INST(0xc159b7b2)  // udot za.s[x9, 2], { z28.b-z31.b }, z9.b[1]
-    KAI_ASM_INST(0xc159b633)  // udot za.s[x9, 3], { z16.b-z19.b }, z9.b[1]
+    KAI_ASM_INST(0xa0418519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa042851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xa0438511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0xc, MUL VL]
+    KAI_ASM_INST(0xc159f430)  // udot za.s[x11, 0], { z0.b-z3.b }, z9.b[1]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f731)  // udot za.s[x11, 1], { z24.b-z27.b }, z9.b[1]
+    KAI_ASM_INST(0xc159f7b2)  // udot za.s[x11, 2], { z28.b-z31.b }, z9.b[1]
+    KAI_ASM_INST(0xc159f633)  // udot za.s[x11, 3], { z16.b-z19.b }, z9.b[1]
     ble label_40
-    KAI_ASM_INST(0xa04084f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7]
+    KAI_ASM_INST(0xa0408519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8]
     subs x3, x3, #0x4
-    KAI_ASM_INST(0xa04184e1)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xa04384ed)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x7, #0xc, MUL VL]
-    KAI_ASM_INST(0xc159bb30)  // udot za.s[x9, 0], { z24.b-z27.b }, z9.b[2]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159b831)  // udot za.s[x9, 1], { z0.b-z3.b }, z9.b[2]
-    KAI_ASM_INST(0xc159bab2)  // udot za.s[x9, 2], { z20.b-z23.b }, z9.b[2]
-    KAI_ASM_INST(0xc159b9b3)  // udot za.s[x9, 3], { z12.b-z15.b }, z9.b[2]
+    KAI_ASM_INST(0xa0418501)  // ldnt1b { z0.b-z3.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa0428515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xa043850d)  // ldnt1b { z12.b-z15.b }, pn9.b/Z, [x8, #0xc, MUL VL]
+    KAI_ASM_INST(0xc159fb30)  // udot za.s[x11, 0], { z24.b-z27.b }, z9.b[2]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159f831)  // udot za.s[x11, 1], { z0.b-z3.b }, z9.b[2]
+    KAI_ASM_INST(0xc159fab2)  // udot za.s[x11, 2], { z20.b-z23.b }, z9.b[2]
+    KAI_ASM_INST(0xc159f9b3)  // udot za.s[x11, 3], { z12.b-z15.b }, z9.b[2]
     ble label_40
-    KAI_ASM_INST(0xa04084f9)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x7]
-    KAI_ASM_INST(0xa04184fd)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x7, #0x4, MUL VL]
-    KAI_ASM_INST(0xa04284f5)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x7, #0x8, MUL VL]
-    KAI_ASM_INST(0xa04384f1)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x7, #0xc, MUL VL]
-    KAI_ASM_INST(0xc159bf30)  // udot za.s[x9, 0], { z24.b-z27.b }, z9.b[3]
-    addvl x7, x7, #16
-    KAI_ASM_INST(0xc159bfb1)  // udot za.s[x9, 1], { z28.b-z31.b }, z9.b[3]
-    KAI_ASM_INST(0xc159beb2)  // udot za.s[x9, 2], { z20.b-z23.b }, z9.b[3]
-    KAI_ASM_INST(0xc159be33)  // udot za.s[x9, 3], { z16.b-z19.b }, z9.b[3]
+    KAI_ASM_INST(0xa0408519)  // ldnt1b { z24.b-z27.b }, pn9.b/Z, [x8]
+    KAI_ASM_INST(0xa041851d)  // ldnt1b { z28.b-z31.b }, pn9.b/Z, [x8, #0x4, MUL VL]
+    KAI_ASM_INST(0xa0428515)  // ldnt1b { z20.b-z23.b }, pn9.b/Z, [x8, #0x8, MUL VL]
+    KAI_ASM_INST(0xa0438511)  // ldnt1b { z16.b-z19.b }, pn9.b/Z, [x8, #0xc, MUL VL]
+    KAI_ASM_INST(0xc159ff30)  // udot za.s[x11, 0], { z24.b-z27.b }, z9.b[3]
+    addvl x8, x8, #16
+    KAI_ASM_INST(0xc159ffb1)  // udot za.s[x11, 1], { z28.b-z31.b }, z9.b[3]
+    KAI_ASM_INST(0xc159feb2)  // udot za.s[x11, 2], { z20.b-z23.b }, z9.b[3]
+    KAI_ASM_INST(0xc159fe33)  // udot za.s[x11, 3], { z16.b-z19.b }, z9.b[3]
 KAI_ASM_LABEL(label_40)  // Width 4: Multiply loop: multiply skip
-    tbnz x23, #31, label_41
+    tbnz x6, #31, label_41
     udot z11.s, z9.b, z8.b
 KAI_ASM_LABEL(label_41)  // Width 4: Multiply loop: unique 8: skip row sum
-    tbnz x23, #31, label_42
-    add x2, x0, #0x90
+    tbnz x6, #31, label_42
+    add x2, x0, #0x98
     mov x1, #0x4
     KAI_ASM_INST(0x8540c850)  // ld1rw { z16.s }, p2/Z, [x2]
     whilelt p0.s, XZR, x1
-    orr x23, x23, #0x80000000
+    orr x6, x6, #0x80000000
     uaddv d11, p0, z11.s
     mov z11.s, z11.s[0]
     neg z16.s, p2/M, z16.s
     mul z11.s, p2/M, z11.s, z16.s
 KAI_ASM_LABEL(label_42)  // Width 4: skip row sum fixup
     KAI_ASM_INST(0xc0904960)  // addha za0.s, p2/M, p2/M, z11.s
-    add x2, x0, #0x98
-    add x1, x0, #0x9c
+    add x2, x0, #0xa0
+    add x1, x0, #0xa4
     KAI_ASM_INST(0xc0904961)  // addha za1.s, p2/M, p2/M, z11.s
     KAI_ASM_INST(0x8540c84a)  // ld1rw { z10.s }, p2/Z, [x2]
-    add x3, x0, #0x94
-    add x2, x0, #0xa0
+    add x3, x0, #0x9c
+    add x2, x0, #0xa8
     KAI_ASM_INST(0xc0904962)  // addha za2.s, p2/M, p2/M, z11.s
     KAI_ASM_INST(0x8540c82c)  // ld1rw { z12.s }, p2/Z, [x1]
-    add x1, x0, #0xa4
+    add x1, x0, #0xac
     KAI_ASM_INST(0xc0904963)  // addha za3.s, p2/M, p2/M, z11.s
     KAI_ASM_INST(0x8540c86d)  // ld1rw { z13.s }, p2/Z, [x3]
     KAI_ASM_INST(0x8540c851)  // ld1rw { z17.s }, p2/Z, [x2]
     KAI_ASM_INST(0x8540c832)  // ld1rw { z18.s }, p2/Z, [x1]
-    KAI_ASM_INST(0xc0062c1c)  // mova { z28.d-z31.d }, za.d[x9, #0]
-    KAI_ASM_INST(0xc0062c20)  // mova { z0.d-z3.d }, za.d[x9, #1]
-    KAI_ASM_INST(0xc0062c58)  // mova { z24.d-z27.d }, za.d[x9, #2]
-    KAI_ASM_INST(0xc0062c74)  // mova { z20.d-z23.d }, za.d[x9, #3]
+    KAI_ASM_INST(0xc0066c1c)  // mova { z28.d-z31.d }, za.d[x11, #0]
+    KAI_ASM_INST(0xc0066c20)  // mova { z0.d-z3.d }, za.d[x11, #1]
+    KAI_ASM_INST(0xc0066c58)  // mova { z24.d-z27.d }, za.d[x11, #2]
+    KAI_ASM_INST(0xc0066c74)  // mova { z20.d-z23.d }, za.d[x11, #3]
     KAI_ASM_INST(0xc1aaac1c)  // sqdmulh { z28.s-z31.s }, { z28.s-z31.s }, z10.s
     KAI_ASM_INST(0xc1aaac00)  // sqdmulh { z0.s-z3.s }, { z0.s-z3.s }, z10.s
     KAI_ASM_INST(0xc1aaac18)  // sqdmulh { z24.s-z27.s }, { z24.s-z27.s }, z10.s
@@ -644,22 +647,20 @@ KAI_ASM_LABEL(label_42)  // Width 4: skip row sum fixup
     uzp1 z0.b, z0.b, z18.b
     uzp1 z24.b, z24.b, z17.b
     uzp1 z20.b, z20.b, z16.b
-    st1b { z28.b }, p2, [x6]
-    st1b { z0.b }, p2, [x6, #1, MUL VL]
-    st1b { z24.b }, p2, [x6, #2, MUL VL]
-    st1b { z20.b }, p1, [x6, #3, MUL VL]
-    addvl x6, x6, #4
-    subs x8, x8, #0x4
-    sub x22, x22, x21, LSL #2
+    st1b { z28.b }, p2, [x7]
+    st1b { z0.b }, p2, [x7, #1, MUL VL]
+    st1b { z24.b }, p2, [x7, #2, MUL VL]
+    st1b { z20.b }, p1, [x7, #3, MUL VL]
+    addvl x7, x7, #4
+    subs x10, x10, #0x4
+    sub x13, x13, x12, LSL #2
     bgt label_4
 KAI_ASM_LABEL(label_44)  // Exit
     KAI_ASM_INST(0xd503467f)  // SMSTOP
-    ldp x22, x23, [sp, 16]
-    ldp d8, d9, [sp, 32]
-    ldp d10, d11, [sp, 48]
-    ldp d12, d13, [sp, 64]
-    ldp d14, d15, [sp, 80]
-    ldp x20, x21, [sp], 96
+    ldp d10, d11, [sp, 16]
+    ldp d12, d13, [sp, 32]
+    ldp d14, d15, [sp, 48]
+    ldp d8, d9, [sp], 64
     ret
     KAI_ASM_FUNCTION_END(kai_ops_sme2_gemv_u8qa_dot_16VL)
 

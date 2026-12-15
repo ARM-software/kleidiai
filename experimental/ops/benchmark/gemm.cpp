@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <limits>
 #include <memory>
 #include <thread>
 #include <type_traits>
@@ -158,7 +159,7 @@ struct kernentry {
 };
 
 #define KERN_GEMV 0x1        /* GEMV kernel (force M=1) */
-#define KERN_LEGACY 0x2      /* Legacy kernel (M,N,K interface w/no transpose, alpha, beta) */
+/* 0x2 was KERN_LEGACY, now removed. */
 #define KERN_ACTOK 0x4       /* Kernel which supports activations */
 #define KERN_WGOK 0x8        /* Kernel of a type that supports Winograd */
 #define KERN_QUANTIZED 0x10  /* Quantized kernel */
@@ -166,7 +167,7 @@ struct kernentry {
 #define KERN_GEMV_N 0x40     /* GEMV kernel with M/N swapped (N=1) */
 #define KERN_CONV_ONLY 0x80  /* Convolution-only kernel (i.e. force -I conv2d) */
 #define KERN_DEPTHWISE 0x100 /* Depthwise kernel */
-#define KERN_ADD 0x200       /* Add kernel */
+/* 0x200 was KERN_ADD, now removed */
 #define KERN_NOACC 0x400     /* No accumulate support */
 #define KERN_FAST_ONLY 0x800 /* Force fast mode */
 
@@ -178,9 +179,9 @@ struct kernentry {
  * specialized reference implementation.
  */
 #define KERN(name, optype, restype, flags)                                               \
-    {#name, benchmark<name, !!(((flags) & KERN_LEGACY)), QuantizationType::NONE, false>, \
-     test<gemm_transposeB<optype, restype>, name, !!(((flags) & KERN_LEGACY))>,          \
-     print_kernels<name, !!(((flags) & KERN_LEGACY))>, flags},
+    {#name, benchmark<name, false, QuantizationType::NONE, false>, \
+     test<gemm_transposeB<optype, restype>, name, false>,          \
+     print_kernels<name, false>, flags},
 
 #define KERN_DEQUANT(name, comp)                                                                  \
     {#name, benchmark<name, false, QuantizationType::FLOAT, false>, test_dequantized<comp, name>, \
@@ -386,6 +387,8 @@ void printhelp(const char *progname) {
            "  -V:          Specifies how to handle convolutions (im2row, indirect, convolution).\n"
            "  -r:          Minimum number of ms to run for each iteration.\n"
            "  -W:          Time weight transform as part of kernel run (for dynamic weights cases).\n"
+           "  --alpha VALUE  Scale the matrix product (default 1).\n"
+           "  --beta VALUE   Scale C or, with -b, the bias (default 0, or 1 with -A or -b).\n"
            "  -A:          Accumulate - add to what is already in output matrix.\n"
            "  -B:          Supply RHS in transposed format (if supported).\n"
            "  -U:          Force enable named CPU architecture features (comma separated list).\n"
@@ -430,6 +433,8 @@ int main(int argc, char **argv) {
 
     /* Options that don't go in GemmProblem */
     bool        docheck            = false;
+    bool        accumulate_requested = false;
+    bool        beta_specified       = false;
     bool        doquery            = false;
     bool        manual_spec        = false;
     int         nthreads           = 1;
@@ -454,6 +459,8 @@ int main(int argc, char **argv) {
         { "winograd-weight-transform", 131 },
         { "winograd-output-transform", 132 },
         { "weight-format", 133 },
+        { "alpha", 134 },
+        { "beta", 135 },
         { nullptr, 0 },
     };
     command_line options(
@@ -635,8 +642,15 @@ int main(int argc, char **argv) {
                 p.time_weight_transform=true;
                 break;
 
+            case 134:
+                p.alpha = strtof(optarg, nullptr);
+                break;
+            case 135:
+                beta_specified = true;
+                p.beta = strtof(optarg, nullptr);
+                break;
             case 'A':
-                p.accumulate = true;
+                accumulate_requested = true;
                 break;
 
             case 'B':
@@ -846,11 +860,6 @@ int main(int argc, char **argv) {
         p.fast_mode = true;
     }
 
-    if (mykern->flags & KERN_ADD) {
-        p.add_problem = true;
-        p.accumulate = true;
-        p.input_channels = p.output_channels;
-    }
 
     /* Set test config */
     if (test_id) {
@@ -868,6 +877,34 @@ int main(int argc, char **argv) {
         read_dump_file = nullptr;
     }
 
+    if (mykern->flags & KERN_QUANTIZED) {
+        if (p.alpha != 1.0f || beta_specified) {
+            printf("Warning: %s ignores alpha and beta settings.\n", mykern->name);
+        }
+        p.alpha = 1.0f;
+        // This should be ignored anyway, but set bias==1.0f for bias cases.
+        p.beta = p.use_bias ? 1.0f : 0.0f;
+    } else if (!read_dump_file) {
+        if (accumulate_requested && p.use_bias) {
+            printf("Warning: -A and -b together not supported, ignoring -b.\n");
+            p.use_bias = false;
+        }
+        if (!beta_specified && (accumulate_requested || p.use_bias)) {
+            // Asking for bias or accumulate mode without specifying beta
+            // silently sets it to 1.0.
+            p.beta = 1.0f;
+        }
+    }
+
+    if (p.use_bias && p.beta == 0.0f) {
+        printf("Warning: Bias with beta==0.0 not supported, setting beta to 1.0\n");
+        p.beta = 1.0f;
+    }
+
+    if (p.alpha == 0.0f) {
+        printf("Warning: alpha==0.0 not supported, using 1.0.\n");
+        p.alpha = 1.0f;
+    }
 
     /* Override groups for manual depthwise problems. */
     if (mykern->flags & KERN_DEPTHWISE && manual_spec) {
@@ -883,28 +920,6 @@ int main(int argc, char **argv) {
         }
     }
 
-    /* Warn about unsupported parameters for legacy kernels. */
-    if (mykern->flags & KERN_LEGACY) {
-        // Legacy kernels also don't support convolution - but that will be sorted out by the convolution check
-        // below.  Here we just test for parameters that are legal in "pure GEMMs" but not supported by the legacy
-        // kernels.
-
-        if (p.use_bias) {
-            printf("Warning: Kernel %s does not support bias, ignoring -b\n", mykern->name);
-            p.use_bias=false;
-        }
-
-        if (p.batches != 1) {
-            printf("Warning: Kernel %s does not support batches, ignoring -y\n", mykern->name);
-            p.batches=1;
-        }
-
-        if (p.multis != 1) {
-            printf("Warning: Kernel %s does not support multis, ignoring -z\n", mykern->name);
-            p.multis=1;
-        }
-    }
-
     if (!(mykern->flags & KERN_ACTOK)) {
         if (p.act.type != Activation::Type::None) {
             printf("Warning: Kernel %s does not support activation, ignoring -a\n", mykern->name);
@@ -912,16 +927,36 @@ int main(int argc, char **argv) {
         }
     }
 
-    if (mykern->flags & (KERN_QUANTIZED | KERN_NOACC | KERN_LEGACY)) {
-        if (!(mykern->flags & KERN_ADD) && p.accumulate) {
-            printf("Warning: accumulate not supported by %s, ignoring -A.\n", mykern->name);
-            p.accumulate=false;
-        }
+    // "NOACC" (used for winograd) and depthwise kernels don't support any
+    // kind of alpha/beta scaling.  Force beta==1.0f for bias cases, or 0.0f
+    // otherwise.  Force alpha==1.0f always.
+    if (((p.use_bias && p.beta != 1.0f) || (!p.use_bias && p.beta != 0.0f) || (p.alpha != 1.0f)) &&
+        (mykern->flags & (KERN_DEPTHWISE | KERN_NOACC))) {
+        printf("Warning: %s does not support alpha/beta scaling, disabling.\n", mykern->name);
+        p.alpha = 1.0f;
+        p.beta = (p.use_bias) ? 1.0f : 0.0f;
     }
 
-    if (p.accumulate && p.use_bias) {
-        printf("Warning: Bias is not supported with accumulate, ignoring -b.\n");
-        p.use_bias=false;
+    // alpha/beta scaling can induce check mode errors due to rounding.
+    // Force a power of two to avoid this.  Any dump file will override
+    // alpha/beta anyway so skip in those cases.
+    if (docheck && !read_dump_file) {
+        auto round_scale = [](const char *name, float &value) {
+            if (value == 0.0f || !isfinite(value)) {
+                return;
+            }
+            int exponent;
+            const float fraction = frexpf(fabsf(value), &exponent);
+            // The midpoint between 0.5 and 1.0 is 0.75. Resolve ties upwards.
+            const int power = fraction >= 0.75f ? exponent : exponent - 1;
+            const float rounded = copysignf(ldexpf(1.0f, std::min(power, std::numeric_limits<float>::max_exponent - 1)), value);
+            if (rounded != value) {
+                printf("Note: check mode rounded %s from %.9g to %.9g.\n", name, value, rounded);
+                value = rounded;
+            }
+        };
+        round_scale("alpha", p.alpha);
+        round_scale("beta", p.beta);
     }
 
     if (!p.is_basic_gemm() && !(mykern->flags & KERN_CONV)) {

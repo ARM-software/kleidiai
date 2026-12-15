@@ -119,7 +119,7 @@ public:
             }
         }
 
-        auto args = kai::ops::GemmArgs(ci, output_hw, p->output_channels, gemm_k, gemm_sections, p->batches, p->multis, indirect_flag, p->act, nthreads, p->fixed_format, p->fast_mode, p->accumulate, &cfg);
+        auto args = kai::ops::GemmArgs(ci, output_hw, p->output_channels, gemm_k, gemm_sections, p->batches, p->multis, indirect_flag, p->act, nthreads, p->fixed_format, p->fast_mode, p->alpha, p->beta, &cfg);
 
         gemm = kai::ops::gemm<Tlop, Trop, Tret>(args);
         if (gemm.get() == nullptr) {
@@ -171,7 +171,7 @@ public:
             }
         }
 
-        auto args = kai::ops::GemmArgs(ci, output_hw, p->output_channels, gemm_k, gemm_sections, p->batches, p->multis, indirect_flag, p->act, nthreads, p->fixed_format, p->fast_mode, p->accumulate, &cfg);
+        auto args = kai::ops::GemmArgs(ci, output_hw, p->output_channels, gemm_k, gemm_sections, p->batches, p->multis, indirect_flag, p->act, nthreads, p->fixed_format, p->fast_mode, p->alpha, p->beta, &cfg);
 
         gemm = kai::ops::gemm<Tlop, Trop, Tret, kai::ops::DequantizeFloat>(args, scale);
 
@@ -205,7 +205,7 @@ public:
             exit(1);
         }
 
-        if (p->accumulate) {
+        if (!p->use_bias && p->beta != 0.0f) {
             printf("kai_ops_wrapper: Accumulation not supported, aborting.\n");
             exit(1);
         }
@@ -249,7 +249,7 @@ public:
         }
 
         // Don't (currently) apply activation or accumulation to quantized GEMMs.
-        auto args = kai::ops::GemmArgs(ci, output_hw, p->output_channels, gemm_k, gemm_sections, p->batches, p->multis, indirect_flag, Activation(), nthreads, p->fixed_format, p->fast_mode, false, &cfg);
+        auto args = kai::ops::GemmArgs(ci, output_hw, p->output_channels, gemm_k, gemm_sections, p->batches, p->multis, indirect_flag, Activation(), nthreads, p->fixed_format, p->fast_mode, 1.0f, 0.0f, &cfg);
 
         gemm = kai::ops::gemm<Tlop, Trop, Tret, kai::ops::Requantize32>(args, qp);
 
@@ -618,7 +618,7 @@ public:
         }
 
         // Accumulation mode is not supported for integer requantizing GEMMS.
-        if (p->accumulate && quantized==QuantizationType::INTEGER) {
+        if (!p->use_bias && p->beta != 0.0f && quantized==QuantizationType::INTEGER) {
             printf("kai_ops_wrapper: Accumulation not supported, aborting.\n");
             exit(1);
         }
@@ -633,7 +633,7 @@ public:
             }
         }
 
-        auto args = kai::ops::GemmArgs(ci, output_hw, p->output_channels, gemm_k, gemm_sections, p->batches, p->multis, indirect_flag, p->act, nthreads, p->fixed_format, p->fast_mode, p->accumulate, &cfg);
+        auto args = kai::ops::GemmArgs(ci, output_hw, p->output_channels, gemm_k, gemm_sections, p->batches, p->multis, indirect_flag, p->act, nthreads, p->fixed_format, p->fast_mode, p->alpha, p->beta, &cfg);
 
         auto kernel_list = get_kernels(args);
 

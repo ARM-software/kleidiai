@@ -123,7 +123,8 @@ protected:
     }
 
     void set_kernel_output_args(KernelArgs &ka, unsigned int, unsigned int, const DequantizeFloat &dq) const {
-        ka.scale_tensor_mul = dq.scale;
+        // Kernels only perform one multiply so fold alpha into dq.scale
+        ka.scale_tensor_mul = dq.scale * ka.alpha;
         // The FP bias is supplied on the final K pass. Integer-domain offset
         // corrections are not currently supported by this output stage.
         ka.late_bias = ka.bias;

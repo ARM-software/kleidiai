@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstdio>
+#include <type_traits>
 
 #include "gemm_lib.hpp" // for transpose_matrix()
 #include "kai/ops/bfloat.hpp"
@@ -87,6 +88,11 @@ public:
 	const int64_t group_inch = (p->input_channels / p->groups);
 	const int64_t group_outch = (p->output_channels / p->groups);
 
+        // Plain integer GEMM uses beta only to select accumulation - skip the scaling multiplies.
+        constexpr bool integer_gemm = std::is_integral<To>::value && std::is_integral<Tr>::value;
+        const bool scale_product = !integer_gemm && p->alpha != 1.0f;
+        const bool scale_addend = !integer_gemm && p->beta != 1.0f;
+
         typename accumulator_type<Tr>::type max_pos=0;
         typename accumulator_type<Tr>::type max_neg=0;
 
@@ -103,70 +109,69 @@ public:
 
 	                for (int64_t group=0; group<p->groups; group++) {
                             for (int64_t out_ch=(group * group_outch); out_ch<((group + 1) * group_outch); out_ch++) {
+                                // "pos" and "neg" accumulate positive and negative contributions separately, so that
+                                // we can guarantee that reassociation can't cause rounding.
                                 typename accumulator_type<Tr>::type v=0, pos=0, neg=0;
                                 Tr &out_ref = c_base[(m_val * ldc) + out_ch];
 
-                                if (p->add_problem) {
-                                    // Adds do a pointwise add of A to C, then multiply by the value at the top of
-                                    // the corresponding column of B (which turns into a row as this is a transposed
-                                    // implementation).  This multiply is the first half of a fused batchnorm (the
-                                    // second half is handled by the bias add below).
-                                    int64_t input_y = (out_y * p->out_stride_h);
-                                    int64_t input_x = (out_x * p->out_stride_w);
+                                for (int64_t kern_y=0; kern_y<p->kernel_height; kern_y++) {
+                                    for (int64_t kern_x=0; kern_x<p->kernel_width; kern_x++) {
+                                        int64_t input_y = (out_y * p->out_stride_h) + kern_y * p->in_stride_h - p->padding_top;
+                                        int64_t input_x = (out_x * p->out_stride_w) + kern_x * p->in_stride_w - p->padding_left;
 
-                                    // Squash input x/y into single 'row' value (for (MN)HWC format; M,N taken care of by outer loops)
-                                    int64_t in_m_val = (input_y * p->input_width) + input_x;
+                                        // Check for out of bounds cases.
+                                        if (input_y < 0 || input_y >= p->input_height || input_x < 0 || input_x >= p->input_width) {
+                                            // TODO: may need to perform some padding multiplies in the non-zero padding case.
+                                            // For now, just skip this kernel point entirely.
+                                            continue;
+                                        }
 
-                                    v = out_ref;
-                                    v += a_base[(in_m_val * lda) + out_ch];
-                                    v *= b_base[(out_ch * ldb)];
-                                } else {
-                                    if (p->accumulate) {
-                                        v = out_ref;
-                                    }
+                                        // Squash input x/y into single 'row' value (for (MN)HWC format; M,N taken care of by outer loops)
+                                        int64_t in_m_val = (input_y * p->input_width) + input_x;
 
-                                    for (int64_t kern_y=0; kern_y<p->kernel_height; kern_y++) {
-                                        for (int64_t kern_x=0; kern_x<p->kernel_width; kern_x++) {
-                                            int64_t input_y = (out_y * p->out_stride_h) + kern_y * p->in_stride_h - p->padding_top;
-                                            int64_t input_x = (out_x * p->out_stride_w) + kern_x * p->in_stride_w - p->padding_left;
+                                        for (int64_t in_ch=(group * group_inch); in_ch<((group + 1) * group_inch); in_ch++) {
+                                            // GEMM 'k' equivalent - squash kernel position and input channel into a single dimension
+                                            // Use this to access weights/B.
+                                            int64_t k_val = ((kern_y * p->kernel_width) + kern_x) * group_inch + (in_ch - (group * group_inch));
 
-                                            // Check for out of bounds cases.
-                                            if (input_y < 0 || input_y >= p->input_height || input_x < 0 || input_x >= p->input_width) {
-                                                // TODO: may need to perform some padding multiplies in the non-zero padding case.
-                                                // For now, just skip this kernel point entirely.
-                                                continue;
+                                            typename accumulator_type<Tr>::type val = a_base[(in_m_val * lda) + in_ch] * b_base[(out_ch * ldb) + k_val];
+
+                                            if (val > 0) {
+                                                pos += val;
+                                            } else {
+                                                neg += val;
                                             }
 
-                                            // Squash input x/y into single 'row' value (for (MN)HWC format; M,N taken care of by outer loops)
-                                            int64_t in_m_val = (input_y * p->input_width) + input_x;
-
-                                            for (int64_t in_ch=(group * group_inch); in_ch<((group + 1) * group_inch); in_ch++) {
-                                                // GEMM 'k' equivalent - squash kernel position and input channel into a single dimension
-                                                // Use this to access weights/B.
-                                                int64_t k_val = ((kern_y * p->kernel_width) + kern_x) * group_inch + (in_ch - (group * group_inch));
-
-                                                typename accumulator_type<Tr>::type val = a_base[(in_m_val * lda) + in_ch] * b_base[(out_ch * ldb) + k_val];
-
-                                                if (val > 0) {
-                                                    pos += val;
-                                                } else {
-                                                    neg += val;
-                                                }
-
-                                                v += val;
-                                            }
+                                            v += val;
                                         }
                                     }
                                 }
+                                if (scale_product) {
+                                    v *= p->alpha;
+                                }
 
-                                if (bias) {
-                                    typename accumulator_type<Tr>::type bd = bias->data[(m * bias->multi_stride) + out_ch];
-                                    v += bd;
+                                if (p->beta != 0.0f) {
+                                    // Addend comes from the bias, if set, or else the output matrix
+                                    typename accumulator_type<Tr>::type addend;
+                                    addend = bias ? bias->data[(m * bias->multi_stride) + out_ch] : out_ref;
+                                    if (scale_addend) {
+                                        addend *= p->beta;
+                                    }
+                                    v += addend;
 
-                                    if (bd > 0) {
-                                        pos += bd;
+                                    // "pos" and "neg" are computed before scaling; scaling is FP only and assumed to
+                                    // be a power of two so it won't affect the number of mantissa bits needed (if it
+                                    // is not a power of two it is very hard to guarantee that rounding won't occur).
+                                    // However, the addend is added post-scaling so we divide by alpha here to account
+                                    // for its effect on the pre-alpha accumulator, before adding to "pos" or "neg" as
+                                    // appropriate.
+                                    if (scale_product) {
+                                        addend /= p->alpha;
+                                    }
+                                    if (addend > 0) {
+                                        pos += addend;
                                     } else {
-                                        neg += bd;
+                                        neg += addend;
                                     }
                                 }
 

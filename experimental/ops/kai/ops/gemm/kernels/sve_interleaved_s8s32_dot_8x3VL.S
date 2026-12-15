@@ -47,17 +47,20 @@ KAI_ASM_FUNCTION_LABEL(kai_ops_sve_interleaved_s8s32_dot_8x3VL)
     stp d12, d13, [sp, 32]
     stp d14, d15, [sp, 48]
     ptrue p0.b
-    ldr x7, [x0, #0]
-    ldr x6, [x0, #0x20]
-    ldr x5, [x0, #0x50]
-    cbz x7, label_6
+    ldr x8, [x0, #0]
+    ldr x7, [x0, #0x20]
+    ldr x6, [x0, #0x68]
+    cbz x8, label_8
+    ldr x1, [x0, #0x60]
+    cmp x1, #0
+    cset x5, NE
 KAI_ASM_LABEL(label_1)  // Height loop
     ldr x4, [x0, #0x8]
     ldr x3, [x0, #0x30]
-    mov x2, x6
+    mov x2, x7
 KAI_ASM_LABEL(label_2)  // Width loop
     ldr x1, [x0, #0x10]
-    mov x6, x2
+    mov x7, x2
     mov z8.s, #0
     mov z9.s, #0
     mov z10.s, #0
@@ -73,10 +76,10 @@ KAI_ASM_LABEL(label_2)  // Width loop
     mov z16.s, #0
     mov z17.s, #0
     mov z18.s, #0
-    ld1rqb { z0.b }, p0/Z, [x6]
+    ld1rqb { z0.b }, p0/Z, [x7]
     mov z19.s, #0
     mov z20.s, #0
-    ld1rqb { z1.b }, p0/Z, [x6, #16]
+    ld1rqb { z1.b }, p0/Z, [x7, #16]
     sub x1, x1, #0x1
     mov z21.s, #0
     mov z22.s, #0
@@ -95,10 +98,10 @@ KAI_ASM_LABEL(label_2)  // Width loop
 KAI_ASM_LABEL(label_3)  // main loop head
     sdot z8.s, z4.b, z0.b[0]
     sdot z11.s, z4.b, z0.b[1]
-    ld1rqb { z2.b }, p0/Z, [x6, #32]
+    ld1rqb { z2.b }, p0/Z, [x7, #32]
     sdot z14.s, z4.b, z0.b[2]
     sdot z17.s, z4.b, z0.b[3]
-    ld1rqb { z3.b }, p0/Z, [x6, #48]
+    ld1rqb { z3.b }, p0/Z, [x7, #48]
     sdot z20.s, z4.b, z1.b[0]
     sdot z23.s, z4.b, z1.b[1]
     sub x1, x1, #0x2
@@ -110,7 +113,7 @@ KAI_ASM_LABEL(label_3)  // main loop head
     cmp x1, #0x2
     sdot z15.s, z5.b, z0.b[2]
     sdot z18.s, z5.b, z0.b[3]
-    add x6, x6, #0x40
+    add x7, x7, #0x40
     sdot z21.s, z5.b, z1.b[0]
     sdot z24.s, z5.b, z1.b[1]
     sdot z27.s, z5.b, z1.b[2]
@@ -120,7 +123,7 @@ KAI_ASM_LABEL(label_3)  // main loop head
     sdot z13.s, z6.b, z0.b[1]
     sdot z16.s, z6.b, z0.b[2]
     sdot z19.s, z6.b, z0.b[3]
-    ld1rqb { z0.b }, p0/Z, [x6]
+    ld1rqb { z0.b }, p0/Z, [x7]
     sdot z22.s, z6.b, z1.b[0]
     sdot z25.s, z6.b, z1.b[1]
     sdot z28.s, z6.b, z1.b[2]
@@ -129,7 +132,7 @@ KAI_ASM_LABEL(label_3)  // main loop head
     addvl x3, x3, #6
     sdot z8.s, z4.b, z2.b[0]
     sdot z11.s, z4.b, z2.b[1]
-    ld1rqb { z1.b }, p0/Z, [x6, #16]
+    ld1rqb { z1.b }, p0/Z, [x7, #16]
     sdot z14.s, z4.b, z2.b[2]
     sdot z17.s, z4.b, z2.b[3]
     sdot z20.s, z4.b, z3.b[0]
@@ -157,7 +160,7 @@ KAI_ASM_LABEL(label_3)  // main loop head
     ld1b { z6.b }, p0/Z, [x3, #2, MUL VL]
     bge label_3
 KAI_ASM_LABEL(label_4)  // main loop skip
-    add x6, x6, #0x20
+    add x7, x7, #0x20
     addvl x3, x3, #3
     sdot z8.s, z4.b, z0.b[0]
     sdot z11.s, z4.b, z0.b[1]
@@ -184,9 +187,9 @@ KAI_ASM_LABEL(label_4)  // main loop skip
     sdot z28.s, z6.b, z1.b[2]
     sdot z31.s, z6.b, z1.b[3]
     cbz x1, label_5
-    ld1rqb { z0.b }, p0/Z, [x6]
-    ld1rqb { z1.b }, p0/Z, [x6, #16]
-    add x6, x6, #0x20
+    ld1rqb { z0.b }, p0/Z, [x7]
+    ld1rqb { z1.b }, p0/Z, [x7, #16]
+    add x7, x7, #0x20
     ld1b { z7.b }, p0/Z, [x3]
     ld1b { z4.b }, p0/Z, [x3, #1, MUL VL]
     ld1b { z5.b }, p0/Z, [x3, #2, MUL VL]
@@ -216,38 +219,44 @@ KAI_ASM_LABEL(label_4)  // main loop skip
     sdot z28.s, z5.b, z1.b[2]
     sdot z31.s, z5.b, z1.b[3]
 KAI_ASM_LABEL(label_5)  // multiply loop done
+    tbz x5, #0, label_6
+    addvl x6, x6, #16
+    addvl x6, x6, #8
+    b label_7
+KAI_ASM_LABEL(label_6)  // No accumulation
+    st1w { z8.s }, p0, [x6]
+    st1w { z9.s }, p0, [x6, #1, MUL VL]
+    st1w { z10.s }, p0, [x6, #2, MUL VL]
+    st1w { z11.s }, p0, [x6, #3, MUL VL]
+    st1w { z12.s }, p0, [x6, #4, MUL VL]
+    st1w { z13.s }, p0, [x6, #5, MUL VL]
+    st1w { z14.s }, p0, [x6, #6, MUL VL]
+    st1w { z15.s }, p0, [x6, #7, MUL VL]
+    addvl x6, x6, #16
+    st1w { z16.s }, p0, [x6, #-8, MUL VL]
+    st1w { z17.s }, p0, [x6, #-7, MUL VL]
+    st1w { z18.s }, p0, [x6, #-6, MUL VL]
+    st1w { z19.s }, p0, [x6, #-5, MUL VL]
+    st1w { z20.s }, p0, [x6, #-4, MUL VL]
+    st1w { z21.s }, p0, [x6, #-3, MUL VL]
+    st1w { z22.s }, p0, [x6, #-2, MUL VL]
+    st1w { z23.s }, p0, [x6, #-1, MUL VL]
+    st1w { z24.s }, p0, [x6]
+    st1w { z25.s }, p0, [x6, #1, MUL VL]
+    st1w { z26.s }, p0, [x6, #2, MUL VL]
+    st1w { z27.s }, p0, [x6, #3, MUL VL]
+    st1w { z28.s }, p0, [x6, #4, MUL VL]
+    st1w { z29.s }, p0, [x6, #5, MUL VL]
+    st1w { z30.s }, p0, [x6, #6, MUL VL]
+    st1w { z31.s }, p0, [x6, #7, MUL VL]
+    addvl x6, x6, #8
+KAI_ASM_LABEL(label_7)  // Store done
     decw x4, ALL, MUL #3
-    st1w { z8.s }, p0, [x5]
-    st1w { z9.s }, p0, [x5, #1, MUL VL]
-    st1w { z10.s }, p0, [x5, #2, MUL VL]
-    st1w { z11.s }, p0, [x5, #3, MUL VL]
     cmp x4, XZR
-    st1w { z12.s }, p0, [x5, #4, MUL VL]
-    st1w { z13.s }, p0, [x5, #5, MUL VL]
-    st1w { z14.s }, p0, [x5, #6, MUL VL]
-    st1w { z15.s }, p0, [x5, #7, MUL VL]
-    addvl x5, x5, #16
-    st1w { z16.s }, p0, [x5, #-8, MUL VL]
-    st1w { z17.s }, p0, [x5, #-7, MUL VL]
-    st1w { z18.s }, p0, [x5, #-6, MUL VL]
-    st1w { z19.s }, p0, [x5, #-5, MUL VL]
-    st1w { z20.s }, p0, [x5, #-4, MUL VL]
-    st1w { z21.s }, p0, [x5, #-3, MUL VL]
-    st1w { z22.s }, p0, [x5, #-2, MUL VL]
-    st1w { z23.s }, p0, [x5, #-1, MUL VL]
-    st1w { z24.s }, p0, [x5]
-    st1w { z25.s }, p0, [x5, #1, MUL VL]
-    st1w { z26.s }, p0, [x5, #2, MUL VL]
-    st1w { z27.s }, p0, [x5, #3, MUL VL]
-    st1w { z28.s }, p0, [x5, #4, MUL VL]
-    st1w { z29.s }, p0, [x5, #5, MUL VL]
-    st1w { z30.s }, p0, [x5, #6, MUL VL]
-    st1w { z31.s }, p0, [x5, #7, MUL VL]
-    addvl x5, x5, #8
     bgt label_2
-    subs x7, x7, #0x8
+    subs x8, x8, #0x8
     bgt label_1
-KAI_ASM_LABEL(label_6)  // Exit
+KAI_ASM_LABEL(label_8)  // Exit
     ldp d10, d11, [sp, 16]
     ldp d12, d13, [sp, 32]
     ldp d14, d15, [sp, 48]

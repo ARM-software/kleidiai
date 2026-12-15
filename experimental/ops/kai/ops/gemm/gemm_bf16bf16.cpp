@@ -28,20 +28,20 @@ static const GemmImplementation<bfloat16, bfloat16, bfloat16> gemm_bf16bf16_meth
 {
 {
     "sme2_interleaved_nomerge_bf16_mopa_1VLx2VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2_b16b16() && args._fast_mode && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2_b16b16() && args._fast_mode; },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<bfloat16>();
                                return args._Msize <= VL; },  // TODO Check this
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_bf16_mopa_1VLx2VL, bfloat16, bfloat16, bfloat16>(args); }
 },
 {
     "sme2_interleaved_nomerge_bf16_mopa_2VLx1VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2_b16b16() && args._fast_mode && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2_b16b16() && args._fast_mode; },
     nullptr,
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_bf16_mopa_2VLx1VL, bfloat16, bfloat16, bfloat16>(args); }
 },
 {
     "sme2_gemv_bf16_mla_16VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2_b16b16() && args._fast_mode && args._Msize==1 && args._nbatches==1 && !args._indirect_input && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2_b16b16() && args._fast_mode && args._Msize==1 && args._nbatches==1 && !args._indirect_input; },
     nullptr,
     [](const GemmArgs &args) { return new GemvPretransposed<cls_sme2_gemv_bf16_mla_16VL, bfloat16, bfloat16, bfloat16>(args); }
 },
