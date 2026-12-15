@@ -274,17 +274,17 @@ GemmImplementation<float, float, float>::with_estimate(
     [](const GemmArgs &args) { return new GemmHybridIndirect<cls_a64_hybrid_fp32_mla_6x16, float, float, float>(args); }
 ),
 GemmImplementation<float, float, float>::with_estimate(
+    "a64_interleaved_nomerge_fp32_mla_8x12",
+    nullptr,
+    [](const GemmArgs &args) { return GemmInterleavedNoMerge<cls_a64_interleaved_nomerge_fp32_mla_8x12, float, float, float>::estimate_cycles<float>(args); },
+    [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_a64_interleaved_nomerge_fp32_mla_8x12, float, float, float>(args); }
+),
+GemmImplementation<float, float, float>::with_estimate(
     "a64_interleaved_fp32_mla_8x12",
     nullptr,
     [](const GemmArgs &args) { return GemmInterleaved<cls_a64_interleaved_fp32_mla_8x12, float, float, float>::estimate_cycles<float>(args); },
     [](const GemmArgs &args) { return new GemmInterleaved<cls_a64_interleaved_fp32_mla_8x12, float, float, float>(args); }
 ),
-{
-    "a64_interleaved_nomerge_fp32_mla_8x12",
-    nullptr,
-    nullptr,
-    [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_a64_interleaved_nomerge_fp32_mla_8x12, float, float, float>(args); }
-},
 GemmImplementation<float, float, float>::with_estimate(
     "a64_ffinterleaved_bf16fp32_mmla_8x12",
     KernelWeightFormat::VL256_BL64_BF16,
