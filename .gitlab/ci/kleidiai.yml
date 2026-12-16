@@ -703,7 +703,7 @@ test-examples-sme-fvp:
     # Generate test script with negative and positive tests
     - |
       echo -e "#\!/bin/bash -ex"                                         > run_tests.sh
-      find build -type f -perm -a=x -name \*_sme\* -print0 | \
+      find build -type f -perm -a=x -name \*_sme\* ! -iname \*_f8_\* -print0 | \
       while read -d '' EXAMPLE; do
         echo "echo ---------------------------------------------------" >> run_tests.sh
         echo "echo Run '${EXAMPLE}'"                                    >> run_tests.sh
@@ -722,3 +722,41 @@ test-examples-sme-fvp:
     expire_in: 1 day
     paths:
       - example.log
+
+# Purpose: Execute F8 SME examples under FVP with required model features.
+test-examples-f8-fvp:
+  extends:
+    - .stable-rules
+  stage: test
+  needs:
+    - build-examples
+  script:
+    - |
+      printf '%s\n' '#!/bin/bash -ex' > run_tests_f8.sh
+      find build -type f -perm -a=x -iname '*_f8_f8_*' -print0 | \
+      while read -d '' EXAMPLE; do
+            echo "echo ---------------------------------------------------" >> run_tests_f8.sh
+            echo "echo Run '${EXAMPLE}'"                                    >> run_tests_f8.sh
+            echo "echo ---------------------------------------------------" >> run_tests_f8.sh
+            echo "./'${EXAMPLE}' | tee -a example_f8.log"                  >> run_tests_f8.sh
+      done
+    - |
+      if ! grep -q "echo Run '" run_tests_f8.sh 2>/dev/null; then
+        echo "No F8 SME examples detected."
+        exit 0
+      fi
+      echo "Test script content (F8 examples):"
+      cat run_tests_f8.sh
+    - chmod a+x run_tests_f8.sh
+    - |
+      F8_MODEL_ARGS="\
+        -C cluster0.has_faminmax=1 \
+        -C cluster0.fp8_support_level=3 \
+        -C cluster0.sve.sme_ssve_fp8_support_level=2 \
+        -C cluster0.sve.has_sme_f8f32=1 \
+      "
+      FVP_MODEL_EXTRA="$F8_MODEL_ARGS" ./tools/fvp.sh ./run_tests_f8.sh
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - example_f8.log
