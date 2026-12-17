@@ -12,6 +12,8 @@ KleidiAI follows the [Semantic Versioning](https://semver.org/) specification fo
 
 ## Upcoming Release
 
+- Fixes:
+  - Remove obsolete GCC diagnostic pragmas and correct assembly section alignment.
 - Documentation
   - Contribution policy updates to specify requirements for contribution.
 
