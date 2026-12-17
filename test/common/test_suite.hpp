@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: Copyright 2024-2025 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2024-2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -29,7 +29,8 @@
         kai_get_rhs_packed_size_##rhs_pack,          \
         kai_get_rhs_packed_offset_##rhs_pack,        \
         kai_get_rhs_offset_##rhs_pack,               \
-        kai_run_##rhs_pack                           \
+        kai_run_##rhs_pack,                          \
+        kai_get_n_step_##rhs_pack                    \
     }
 
 #define UKERNEL_LHS_PACK_VARIANT(lhs_pack)           \

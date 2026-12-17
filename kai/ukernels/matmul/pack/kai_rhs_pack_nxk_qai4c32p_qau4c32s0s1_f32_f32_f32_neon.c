@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: Copyright 2025 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2025-2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -28,6 +28,11 @@ inline static size_t kai_get_num_blocks_per_row(size_t k, size_t bl) {
 
 inline static size_t kai_get_num_bytes_per_block(size_t bl) {
     return (bl / 2) + kai_num_bytes_multiplier_rhs + kai_num_bytes_offset_rhs;
+}
+
+size_t kai_get_n_step_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(size_t nr) {
+    KAI_ASSUME(nr > 0);
+    return nr;
 }
 
 inline static size_t kai_get_rhs_packed_stride(size_t k, size_t nr, size_t kr, size_t bl) {

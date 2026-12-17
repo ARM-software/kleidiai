@@ -48,6 +48,7 @@ namespace kai::test {
 using kai_get_lhs_packed_size_func_t = decltype(&kai_get_lhs_packed_size_lhs_quant_pack_qsi8d32pscalef32_f32_neon);
 using kai_get_rhs_packed_size_func_t =
     decltype(&kai_get_rhs_packed_size_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon);
+using kai_get_rhs_n_step_func_t = decltype(&kai_get_n_step_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon);
 using kai_get_lhs_packed_offset_func_t = decltype(&kai_get_lhs_packed_offset_lhs_quant_pack_qsi8d32pscalef32_f32_neon);
 using kai_get_rhs_packed_offset_func_t =
     decltype(&kai_get_rhs_packed_offset_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon);
@@ -62,6 +63,7 @@ struct kai_qai4c32p_pack_functions {
     kai_get_rhs_packed_offset_func_t get_packed_offset;
     kai_get_rhs_offset_func_t get_offset;
     kai_run_rhs_pack_func_t run_pack;
+    kai_get_rhs_n_step_func_t get_n_step;
 };
 
 struct kai_qsi8d32p_pack_functions {
@@ -301,6 +303,9 @@ TEST_P(MatMulTest_f32_qsi8d32p_qai4c32p_EndToEnd, EndToEnd) {
     }
 
     const auto rhs_start_row = rect.start_col();
+    const auto& rhs_pack_interface = ukernel_variant.rhs_pack_interface;
+    ASSERT_EQ(rhs_pack_interface.get_n_step(nr), nr);
+
     auto [imp_packed_rhs, rhs_packed_offset] = pack_rhs_qai4c32p(
         ukernel_variant.rhs_pack_interface, N, K, bl, nr, kr, sr, ref_rhs_quant, has_bias, ref_biases,
         rhs_qoutputs.scales, ref_rhs_zp_f32, ukernel_variant.rhs_s0s1_input, rhs_start_row);

@@ -14,6 +14,15 @@
 extern "C" {
 #endif
 
+/// Get the n step value.
+/// The micro-kernel can process any N values. However, the starting N index to
+/// be processed must be a multiple of n step.
+///
+/// @param[in] nr The number of columns written by the matmul micro-kernel. It must be positive.
+///
+/// @return the n step value
+size_t kai_get_n_step_rhs_pack_nxk_qsi4c32ps4s0sf16_qsu4c32s16s0_neon(size_t nr);
+
 /// Gets the offset in bytes for the RHS matrix (not packed), which holds
 /// the int4 values in a N x K matrix, where N is number of rows and K is the number of columns.
 ///

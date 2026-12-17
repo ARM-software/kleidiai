@@ -354,6 +354,11 @@ inline static size_t kai_rhs_stride(size_t k, size_t bl) {
     return num_bytes_per_block * num_blocks_per_row;
 }
 
+size_t kai_get_n_step_rhs_pack_nxk_qsi4c32ps1s0scalef16_qsu4c32s16s0_neon(size_t nr) {
+    KAI_ASSUME(nr > 0);
+    return nr;
+}
+
 size_t kai_get_rhs_packed_stride_rhs_pack_nxk_qsi4c32ps1s0scalef16_qsu4c32s16s0_neon(
     size_t k, size_t nr, size_t kr, size_t bl) {
     KAI_ASSUME((bl % 32) == 0);
