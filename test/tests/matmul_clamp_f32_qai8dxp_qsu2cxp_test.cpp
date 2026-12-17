@@ -62,6 +62,7 @@ struct kai_qai8dxp_pack_functions {
 
 using kai_get_rhs_packed_size_func_t = decltype(&kai_get_rhs_packed_size_rhs_pack_nxk_qsu2cxp4vlx4_qsu2cx_neon);
 using kai_get_rhs_n_step_func_t = decltype(&kai_get_n_step_rhs_pack_nxk_qsu2cxp4vlx4_qsu2cx_neon);
+using kai_get_rhs_packed_stride_func_t = decltype(&kai_get_rhs_packed_stride_rhs_pack_nxk_qsu2cxp4vlx4_qsu2cx_neon);
 using kai_get_rhs_packed_offset_func_t = decltype(&kai_get_rhs_packed_offset_rhs_pack_nxk_qsu2cxp4vlx4_qsu2cx_neon);
 using kai_get_rhs_offset_func_t = decltype(&kai_get_rhs_offset_rhs_pack_nxk_qsu2cxp4vlx4_qsu2cx_neon);
 using kai_run_rhs_pack_func_t = decltype(&kai_run_rhs_pack_nxk_qsu2cxp4vlx4_qsu2cx_neon);
@@ -72,6 +73,7 @@ struct kai_qsu2cxp_pack_functions {
     kai_get_rhs_offset_func_t get_offset;
     kai_run_rhs_pack_func_t run_pack;
     kai_get_rhs_n_step_func_t get_n_step;
+    kai_get_rhs_packed_stride_func_t get_packed_stride;
 };
 
 const auto& get_qsi2cx_gemm_variants() noexcept {
@@ -355,9 +357,11 @@ TEST_P(MatMulTest_f32_qai8dxp_qsu2cxp, EndToEnd) {
     size_t bias_offset = rhs_start_row * sizeof(float);
     const auto& rhs_pack_interface = variant.rhs_pack_interface;
     ASSERT_EQ(rhs_pack_interface.get_n_step(nr), nr);
+    ASSERT_EQ(
+        rhs_pack_interface.get_packed_stride(K, nr, kr, sr), variant.ukernel.interface.get_rhs_packed_offset(nr, K));
 
     auto [imp_packed_rhs, rhs_packed_offset] = pack_rhs_qsu2cxp(
-        variant.rhs_pack_interface, N, K, nr, kr, sr, has_bias, data.rhs_quant, data.bias, bias_offset, data.rhs_scales,
+        rhs_pack_interface, N, K, nr, kr, sr, has_bias, data.rhs_quant, data.bias, bias_offset, data.rhs_scales,
         rhs_start_row, rect.width(), has_lut ? lut : nullptr);
     auto rhs_matmul_offset = variant.ukernel.interface.get_rhs_packed_offset(rhs_start_row, K);
     ASSERT_EQ(rhs_packed_offset, rhs_matmul_offset);

@@ -59,6 +59,8 @@ namespace kai::test {
 using kai_get_lhs_packed_size_func_t = decltype(&kai_get_lhs_packed_size_lhs_quant_pack_qsi8d32p_f32);
 using kai_get_rhs_packed_size_func_t = decltype(&kai_get_rhs_packed_size_rhs_pack_nxk_qsi4c32pscalef16_qsu4c32s16s0);
 using kai_get_rhs_n_step_func_t = decltype(&kai_get_n_step_rhs_pack_nxk_qsi4c32pscalef16_qsu4c32s16s0);
+using kai_get_rhs_packed_stride_func_t =
+    decltype(&kai_get_rhs_packed_stride_rhs_pack_nxk_qsi4c32pscalef16_qsu4c32s16s0);
 using kai_get_lhs_packed_offset_func_t = decltype(&kai_get_lhs_packed_offset_lhs_quant_pack_qsi8d32p_f32);
 using kai_get_rhs_packed_offset_func_t =
     decltype(&kai_get_rhs_packed_offset_rhs_pack_nxk_qsi4c32pscalef16_qsu4c32s16s0);
@@ -80,6 +82,7 @@ struct kai_qsi4c32p_pack_functions {
     kai_get_rhs_offset_func_t get_offset;
     kai_run_rhs_pack_func_t run_pack;
     kai_get_rhs_n_step_func_t get_n_step;
+    kai_get_rhs_packed_stride_func_t get_packed_stride;
 };
 
 struct UKernelVariants {
@@ -304,6 +307,9 @@ TEST_P(MatMulTest_f32_qsi8d32p_qsi4c32p_Offset, Offset_RHS) {
 
     const auto& rhs_pack_interface = ukernel_variant.rhs_pack_interface;
     ASSERT_EQ(rhs_pack_interface.get_n_step(nr), nr);
+    ASSERT_EQ(
+        rhs_pack_interface.get_packed_stride(K, nr, kr, bl),
+        ukernel_variant.ukernel.interface.get_rhs_packed_offset(nr, K, bl));
 
     const auto m_step = ukernel_variant.ukernel.interface.get_m_step();
     const auto n_step = ukernel_variant.ukernel.interface.get_n_step();
@@ -316,7 +322,7 @@ TEST_P(MatMulTest_f32_qsi8d32p_qsi4c32p_Offset, Offset_RHS) {
     }
 
     const auto rhs_start_row = rect.start_col();
-    auto rhs_packed_offset = ukernel_variant.rhs_pack_interface.get_packed_offset(rhs_start_row, K, nr, kr, bl);
+    auto rhs_packed_offset = rhs_pack_interface.get_packed_offset(rhs_start_row, K, nr, kr, bl);
     auto rhs_matmul_offset = ukernel_variant.ukernel.interface.get_rhs_packed_offset(rhs_start_row, K, bl);
     ASSERT_EQ(rhs_packed_offset, rhs_matmul_offset);
 }

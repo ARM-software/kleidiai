@@ -38,6 +38,18 @@ size_t kai_get_rhs_offset_rhs_pack_nxk_qai4c32ps1s0nrx4_qau4c32s1s0_f32_f32_f32_
     size_t n_idx,        //
     size_t rhs_stride);  //
 
+/// Gets the row stride in bytes to the packed RHS matrix.
+///
+/// @param[in] k The number of columns in the RHS matrix (not packed).
+/// @param[in] nr The number of columns written by the matmul micro-kernel. It must be a positive multiple of 4.
+/// @param[in] kr The number of columns loaded in the single innermost loop of the matmul micro-kernel.
+/// @param[in] bl The block length, which defines the number of K values stored in a single block. It must be a multiple
+/// of 32.
+///
+/// @return Row stride in bytes to the packed RHS matrix.
+size_t kai_get_rhs_packed_stride_rhs_pack_nxk_qai4c32ps1s0nrx4_qau4c32s1s0_f32_f32_f32_neon(
+    size_t k, size_t nr, size_t kr, size_t bl);
+
 /// Gets the offset in bytes for the packed RHS matrix.
 ///
 /// @param[in] n_idx    Row index in the RHS matrix (not packed).

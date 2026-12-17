@@ -84,6 +84,7 @@ struct kai_qai8dxp_pack_functions {
 // RHS QSI4C32P (nxk, BF16 block scales; sums float, bias float)
 using kai_get_rhs_packed_size_func_t = decltype(&kai_get_rhs_packed_size_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0);
 using kai_get_rhs_n_step_func_t = decltype(&kai_get_n_step_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0);
+using kai_get_rhs_packed_stride_func_t = decltype(&kai_get_rhs_packed_stride_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0);
 using kai_get_rhs_packed_offset_func_t = decltype(&kai_get_rhs_packed_offset_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0);
 using kai_get_rhs_offset_func_t = decltype(&kai_get_rhs_offset_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0);
 using kai_run_rhs_pack_func_t = decltype(&kai_run_rhs_pack_nxk_qsi4c32p_qsu4c32s1s0);
@@ -95,6 +96,7 @@ struct kai_qsi4c32p_pack_functions {
     kai_get_rhs_offset_func_t get_offset;
     kai_run_rhs_pack_func_t run_pack;
     kai_get_rhs_n_step_func_t get_n_step;
+    kai_get_rhs_packed_stride_func_t get_packed_stride;
 };
 
 const auto& get_f32_gemm_variants() noexcept {
@@ -1064,6 +1066,8 @@ TEST_P(QMatMulClampF32Test, RhsStrideByDifference) {
     const size_t K = p.matmul_shape.k;
     const size_t bl = p.bl;
     const auto nr = ukernel.interface.get_nr();
+    const auto kr = ukernel.interface.get_kr();
+    const auto sr = ukernel.interface.get_sr();
 
     // Stride by difference using kernel offsets at 0 and nr.
     const size_t off0 = ukernel.interface.get_rhs_packed_offset(0, K, bl);
@@ -1081,6 +1085,7 @@ TEST_P(QMatMulClampF32Test, RhsStrideByDifference) {
 
     const auto& rhs_pack_interface = p.variant->rhs_pack_interface;
     ASSERT_EQ(rhs_pack_interface.get_n_step(nr), nr);
+    ASSERT_EQ(rhs_pack_interface.get_packed_stride(K, nr, kr, sr, bl, kai_dt_bf16), expected_stride);
 }
 
 /// Validation of the packed group slice against a reconstructed reference.

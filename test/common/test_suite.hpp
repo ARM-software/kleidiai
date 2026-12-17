@@ -24,13 +24,14 @@
      kai_get_dst_size_matmul_## name,          \
      kai_run_matmul_## name}
 
-#define UKERNEL_RHS_PACK_VARIANT(rhs_pack)           \
-    {                                                \
-        kai_get_rhs_packed_size_##rhs_pack,          \
-        kai_get_rhs_packed_offset_##rhs_pack,        \
-        kai_get_rhs_offset_##rhs_pack,               \
-        kai_run_##rhs_pack,                          \
-        kai_get_n_step_##rhs_pack                    \
+#define UKERNEL_RHS_PACK_VARIANT(rhs_pack)    \
+    {                                         \
+        kai_get_rhs_packed_size_##rhs_pack,   \
+        kai_get_rhs_packed_offset_##rhs_pack, \
+        kai_get_rhs_offset_##rhs_pack,        \
+        kai_run_##rhs_pack,                   \
+        kai_get_n_step_##rhs_pack,            \
+        kai_get_rhs_packed_stride_##rhs_pack  \
     }
 
 #define UKERNEL_LHS_PACK_VARIANT(lhs_pack)           \
