@@ -108,6 +108,26 @@ DwConvKernelPtr create_dwconv_clamp_qai8_qai8_qai8cxp4vsx1_i32_i32_i32_i32_f32_3
         DwConvSlot::ACC_BIAS_C_QDATA);                                                      // accumulator bias slot
 }
 
+DwConvKernelPtr create_dwconv_clamp_qai8_qai8_qai8cxp4vsx1_i32_i32_i32_i32_f32_5x5_s1_4xc_sme2_dot() {
+    DwConvUkerOutputStageConfig output_stage_config{};
+    output_stage_config.acc_scale = {DwConvUkerStageParameterLayout::PER_C};
+    output_stage_config.scale_bias = {DwConvUkerStageParameterLayout::GLOBAL};
+
+    return std::make_unique<DwConvUkerApiWrapper>(
+        "dwconv_clamp_qai8_qai8_qai8cxp4vsx1_i32_i32_i32_i32_f32_5x5_s1_4xc_sme2_dot",      // name
+        kai_dwconv_clamp_qai8_qai8_qai8cxp4vsx1_i32_i32_i32_i32_f32_5x5_s1_4xc_sme2_dot(),  // kernel
+        format::plain<DataType::I8>(),                                                      // lhs format
+        format::sme::x8p4vsx1<DataType::I8>(),                                              // rhs format
+        format::plain<DataType::I8>(),                                                      // dst format
+        ClampConfig::optional(DataType::I32),                                               // clamp config
+        DwConvUkerApiBiasDeliveryStage::DWCONV,                                             // bias stage
+        output_stage_config,                                                                // output stage
+        DwConvSlot::PADDING_VALUE,                                                          // padding value slot
+        DwConvSlot::RHS_PACKED,                                                             // rhs input slot
+        DwConvSlot::LHS_QDATA,                                                              // lhs input slot
+        DwConvSlot::ACC_BIAS_C_QDATA);                                                      // accumulator bias slot
+}
+
 bool is_shape_suitable_dwconv_clamp_f16_f16_f16p1vlx1b_3x3_s1_4x4_sme2_mla(
     size_t in_height, size_t in_width, size_t filter_height, size_t filter_width, size_t channels,
     const Padding2D& padding, const MatrixPortion& portion) {
@@ -144,6 +164,21 @@ bool is_shape_suitable_dwconv_clamp_qai8_qai8_qai8cxp4vsx1_i32_i32_i32_i32_f32_3
         return false;
     }
     if (filter_width != 3) {
+        return false;
+    }
+    if (!is_shape_suitable(in_height, in_width, channels, padding, portion, filter_height, filter_width, 4, 0)) {
+        return false;
+    }
+    return portion.start_col() == 0.0F && portion.width() == 1.0F;
+}
+
+bool is_shape_suitable_dwconv_clamp_qai8_qai8_qai8cxp4vsx1_i32_i32_i32_i32_f32_5x5_s1_4xc_sme2_dot(
+    size_t in_height, size_t in_width, size_t filter_height, size_t filter_width, size_t channels,
+    const Padding2D& padding, const MatrixPortion& portion) {
+    if (filter_height != 5) {
+        return false;
+    }
+    if (filter_width != 5) {
         return false;
     }
     if (!is_shape_suitable(in_height, in_width, channels, padding, portion, filter_height, filter_width, 4, 0)) {

@@ -203,6 +203,7 @@ Micro-kernel categories:
 | f16 | f16 | f16 | - | - | 3x3 stride 1 | 4x4, indirect | SME2 | mla | - | `kai_dwconv_clamp_f16_f16_f16p1vlx1b_3x3_s1_4x4_sme2_mla` | RHS: [`kai_rhs_dwconv_pack_x16p1vlx1b_x16_x16_sme`](#pack-kai-rhs-dwconv-pack-x16p1vlx1b-x16-x16-sme) |
 | f32 | f32 | f32 | - | - | 3x3 stride 1 | 4 rows, planar | SME2 | mla | - | `kai_dwconv_clamp_f32_f32_f32p1vlx1b_3x3_s1_4xc_sme2_mla` | RHS: [`kai_rhs_dwconv_pack_x32p1vlx1b_x32_x32_sme`](#pack-kai-rhs-dwconv-pack-x32p1vlx1b-x32-x32-sme) |
 | i8 | i8 | i8 | tensorwise asymmetric | channelwise asymmetric | 3x3 stride 1 | 4 rows, planar | SME2 | dot | - | `kai_dwconv_clamp_qai8_qai8_qai8cxp4vsx1_i32_i32_i32_i32_f32_3x3_s1_4xc_sme2_dot` | RHS: [`kai_dwconv_pack_rhs_x8p4vsx1_x8_sme`](#pack-kai-dwconv-pack-rhs-x8p4vsx1-x8-sme) |
+| i8 | i8 | i8 | tensorwise asymmetric | channelwise asymmetric | 5x5 stride 1 | 4 rows, planar | SME2 | dot | - | `kai_dwconv_clamp_qai8_qai8_qai8cxp4vsx1_i32_i32_i32_i32_f32_5x5_s1_4xc_sme2_dot` | RHS: [`kai_dwconv_pack_rhs_x8p4vsx1_x8_sme`](#pack-kai-dwconv-pack-rhs-x8p4vsx1-x8-sme) |
 
 <!-- kai-keep-sorted-end -->
 
