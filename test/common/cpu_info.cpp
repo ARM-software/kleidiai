@@ -542,12 +542,12 @@ bool cpu_has_svebf16() {
     return CpuInfo::current().has_svebf16;
 }
 
-bool cpu_has_sve_vl256() {
-    if (CpuInfo::current().has_sve) {
-        return (kai_get_sve_vector_length_u8() == 32);
-    }
-    return false;
+template <size_t VlBits>
+bool cpu_has_sve_vl() {
+    return cpu_has_sve() && kai_get_sve_vector_length_u8() * 8 == VlBits;
 }
+
+template bool cpu_has_sve_vl<256>();
 
 bool cpu_has_sve2() {
     return CpuInfo::current().has_sve2;
@@ -560,6 +560,28 @@ bool cpu_has_sve2p1() {
 bool cpu_has_sme() {
     return CpuInfo::current().has_sme;
 }
+
+template <size_t VlBits>
+bool cpu_has_sme_vl() {
+    return cpu_has_sme() && kai_get_sme_vector_length_u8() * 8 == VlBits;
+}
+
+template bool cpu_has_sme_vl<128>();
+template bool cpu_has_sme_vl<256>();
+template bool cpu_has_sme_vl<512>();
+template bool cpu_has_sme_vl<1024>();
+template bool cpu_has_sme_vl<2048>();
+
+template <size_t VlBits>
+bool cpu_has_sme_vl_minimum() {
+    return cpu_has_sme() && kai_get_sme_vector_length_u8() * 8 >= VlBits;
+}
+
+template bool cpu_has_sme_vl_minimum<128>();
+template bool cpu_has_sme_vl_minimum<256>();
+template bool cpu_has_sme_vl_minimum<512>();
+template bool cpu_has_sme_vl_minimum<1024>();
+template bool cpu_has_sme_vl_minimum<2048>();
 
 bool cpu_has_sme2() {
     return CpuInfo::current().has_sme2;
