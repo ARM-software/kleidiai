@@ -131,7 +131,7 @@ struct kai_matmul_pack_rhs_uker_operand_args {
     struct kai_matmul_pack_rhs_uker_scale_n_args scale_n;                        ///< Per-N scale buffer.
     struct kai_matmul_pack_rhs_uker_scale_global_args scale_global;              ///< Per-matrix scale buffer.
     struct kai_matmul_pack_rhs_uker_scale_nk_args scale_nk;                      ///< Per-(N, K) scale buffer.
-    struct kai_matmul_pack_rhs_uker_lut_args lut;                                ///< Lookup table arguments.
+    struct kai_matmul_pack_rhs_uker_lut_args lut;                                ///< Lookup table buffer.
 };
 
 /// Matrix multiplication RHS packing micro-kernel arguments.
