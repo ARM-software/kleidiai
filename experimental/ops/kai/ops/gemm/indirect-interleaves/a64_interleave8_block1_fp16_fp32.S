@@ -42,65 +42,63 @@
 
 KAI_ASM_FUNCTION_TYPE(kai_ops_a64_interleave8_block1_fp16_fp32)
 KAI_ASM_FUNCTION_LABEL(kai_ops_a64_interleave8_block1_fp16_fp32)
-    stp x20, x21, [sp, -48]!
-    stp x22, x23, [sp, 16]
-    str x24, [sp, 32]
-    ldr x24, [x1, #0]
-    ldr x23, [x1, #0x8]
-    ldr x22, [x1, #0x10]
-    ldr x21, [x1, #0x18]
-    ldr x20, [x1, #0x20]
+
+    ldr x13, [x1, #0]
+    ldr x12, [x1, #0x8]
+    ldr x11, [x1, #0x10]
+    ldr x10, [x1, #0x18]
+    ldr x9, [x1, #0x20]
     ldr x8, [x1, #0x28]
     ldr x7, [x1, #0x30]
     ldr x6, [x1, #0x38]
     cmp x3, #0x8
-    add x24, x24, x4, LSL #1
+    add x13, x13, x4, LSL #1
     ldr x5, [x0, #0]
-    add x23, x23, x4, LSL #1
-    add x22, x22, x4, LSL #1
-    add x21, x21, x4, LSL #1
-    add x20, x20, x4, LSL #1
+    add x12, x12, x4, LSL #1
+    add x11, x11, x4, LSL #1
+    add x10, x10, x4, LSL #1
+    add x9, x9, x4, LSL #1
     add x8, x8, x4, LSL #1
     add x7, x7, x4, LSL #1
     add x6, x6, x4, LSL #1
     beq label_1
     cmp x3, #0x2
-    mov x6, x24
-    csel x23, x23, x24, GE
-    csel x22, x22, x24, GT
+    mov x6, x13
+    csel x12, x12, x13, GE
+    csel x11, x11, x13, GT
     cmp x3, #0x4
-    csel x21, x21, x24, GE
-    csel x20, x20, x24, GT
+    csel x10, x10, x13, GE
+    csel x9, x9, x13, GT
     cmp x3, #0x6
-    csel x8, x8, x24, GE
-    csel x7, x7, x24, GT
+    csel x8, x8, x13, GE
+    csel x7, x7, x13, GT
 KAI_ASM_LABEL(label_1)  // no_pointer_adj
     cmp x2, #0x4
-    prfm pldl1keep, [x24, #0]
-    prfm pldl1keep, [x23, #0]
-    prfm pldl1keep, [x22, #0]
-    prfm pldl1keep, [x21, #0]
-    prfm pldl1keep, [x20, #0]
+    prfm pldl1keep, [x13, #0]
+    prfm pldl1keep, [x12, #0]
+    prfm pldl1keep, [x11, #0]
+    prfm pldl1keep, [x10, #0]
+    prfm pldl1keep, [x9, #0]
     prfm pldl1keep, [x8, #0]
     prfm pldl1keep, [x7, #0]
     prfm pldl1keep, [x6, #0]
-    prfm pldl1keep, [x24, #0x40]
-    prfm pldl1keep, [x23, #0x40]
-    prfm pldl1keep, [x22, #0x40]
-    prfm pldl1keep, [x21, #0x40]
-    prfm pldl1keep, [x20, #0x40]
+    prfm pldl1keep, [x13, #0x40]
+    prfm pldl1keep, [x12, #0x40]
+    prfm pldl1keep, [x11, #0x40]
+    prfm pldl1keep, [x10, #0x40]
+    prfm pldl1keep, [x9, #0x40]
     prfm pldl1keep, [x8, #0x40]
     prfm pldl1keep, [x7, #0x40]
     prfm pldl1keep, [x6, #0x40]
     blt label_3
 KAI_ASM_LABEL(label_2)  // Main loop head
-    ldr d25, [x24], #0x8
-    ldr d24, [x23], #0x8
+    ldr d25, [x13], #0x8
+    ldr d24, [x12], #0x8
     subs x2, x2, #0x4
-    ldr d18, [x22], #0x8
-    ldr d17, [x21], #0x8
+    ldr d18, [x11], #0x8
+    ldr d17, [x10], #0x8
     cmp x2, #0x4
-    ldr d23, [x20], #0x8
+    ldr d23, [x9], #0x8
     ldr d22, [x8], #0x8
     ldr d21, [x7], #0x8
     ldr d16, [x6], #0x8
@@ -108,15 +106,15 @@ KAI_ASM_LABEL(label_2)  // Main loop head
     fcvtl v24.4s, v24.4h
     fcvtl v18.4s, v18.4h
     fcvtl v17.4s, v17.4h
-    prfm pldl1keep, [x24, #0x70]
-    prfm pldl1keep, [x23, #0x70]
+    prfm pldl1keep, [x13, #0x70]
+    prfm pldl1keep, [x12, #0x70]
     fcvtl v23.4s, v23.4h
     fcvtl v22.4s, v22.4h
-    prfm pldl1keep, [x22, #0x70]
-    prfm pldl1keep, [x21, #0x70]
+    prfm pldl1keep, [x11, #0x70]
+    prfm pldl1keep, [x10, #0x70]
     fcvtl v21.4s, v21.4h
     fcvtl v16.4s, v16.4h
-    prfm pldl1keep, [x20, #0x70]
+    prfm pldl1keep, [x9, #0x70]
     prfm pldl1keep, [x8, #0x70]
     zip1 v20.4s, v25.4s, v18.4s
     zip1 v19.4s, v24.4s, v17.4s
@@ -149,33 +147,33 @@ KAI_ASM_LABEL(label_2)  // Main loop head
 KAI_ASM_LABEL(label_3)  // Main loop skip
     cbz x2, label_6
     tbz x2, #1, label_4
-    ldr s29, [x24], #0x4
-    ldr s28, [x23], #0x4
+    ldr s29, [x13], #0x4
+    ldr s28, [x12], #0x4
     mov x1, #0x2
-    ldr s27, [x22], #0x4
-    ldr s26, [x21], #0x4
-    ldr s25, [x20], #0x4
+    ldr s27, [x11], #0x4
+    ldr s26, [x10], #0x4
+    ldr s25, [x9], #0x4
     ldr s24, [x8], #0x4
     ldr s23, [x7], #0x4
     ldr s22, [x6], #0x4
     tbz x2, #0, label_5
-    ld1 { v29.h }[2], [x24]
-    ld1 { v28.h }[2], [x23]
+    ld1 { v29.h }[2], [x13]
+    ld1 { v28.h }[2], [x12]
     mov x1, #0x3
-    ld1 { v27.h }[2], [x22]
-    ld1 { v26.h }[2], [x21]
-    ld1 { v25.h }[2], [x20]
+    ld1 { v27.h }[2], [x11]
+    ld1 { v26.h }[2], [x10]
+    ld1 { v25.h }[2], [x9]
     ld1 { v24.h }[2], [x8]
     ld1 { v23.h }[2], [x7]
     ld1 { v22.h }[2], [x6]
     b label_5
 KAI_ASM_LABEL(label_4)  // odd_loads_1_0
-    ldr h29, [x24, #0]
-    ldr h28, [x23, #0]
+    ldr h29, [x13, #0]
+    ldr h28, [x12, #0]
     mov x1, #0x1
-    ldr h27, [x22, #0]
-    ldr h26, [x21, #0]
-    ldr h25, [x20, #0]
+    ldr h27, [x11, #0]
+    ldr h26, [x10, #0]
+    ldr h25, [x9, #0]
     ldr h24, [x8, #0]
     ldr h23, [x7, #0]
     ldr h22, [x6, #0]
@@ -217,9 +215,7 @@ KAI_ASM_LABEL(label_5)  // Odd load end
     add x5, x5, #0x20
 KAI_ASM_LABEL(label_6)  // Odds skip
     str x5, [x0]
-    ldp x22, x23, [sp, 16]
-    ldr x24, [sp, 32]
-    ldp x20, x21, [sp], 48
+
     ret
     KAI_ASM_FUNCTION_END(kai_ops_a64_interleave8_block1_fp16_fp32)
 

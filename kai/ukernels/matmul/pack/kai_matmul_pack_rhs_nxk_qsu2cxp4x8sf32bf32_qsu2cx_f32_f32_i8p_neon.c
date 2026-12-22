@@ -107,9 +107,9 @@ static size_t get_rhs_packed_size(
     const struct kai_matmul_pack_rhs_uker_config* config,
     const struct kai_matmul_pack_rhs_uker_rhs_packed_dim_args* shape,
     const struct kai_matmul_pack_rhs_uker_rhs_packed_stride_args* stride) {
-    KAI_UNUSED(config);
     KAI_ASSUME(shape != NULL);
     KAI_ASSUME(stride != NULL);
+    KAI_ASSUME(stride->n >= get_rhs_packed_stride(config, shape).n);
     const size_t nr = get_nr();
 
     return kai_roundup(shape->n, nr) / nr * stride->n;
@@ -135,7 +135,6 @@ static size_t get_scale_n_offset(
 
 static void run(
     const struct kai_matmul_pack_rhs_uker_config* config, const struct kai_matmul_pack_rhs_uker_args* args) {
-    KAI_UNUSED(config);
     KAI_ASSUME(args != NULL);
     KAI_ASSUME(args->flags == 0);
     KAI_ASSUME(args->shape.n > 0);
@@ -147,15 +146,15 @@ static void run(
     KAI_ASSUME(args->operand.rhs_packed.ptr != NULL);
     KAI_ASSUME(args->operand.bias_n.ptr != NULL);
     KAI_ASSUME(args->operand.scale_n.ptr != NULL);
+    const struct kai_matmul_pack_rhs_uker_rhs_packed_dim_args packed_shape = {args->shape.n, args->shape.k};
+    KAI_ASSUME(args->operand.rhs_packed.stride.n >= get_rhs_packed_stride(config, &packed_shape).n);
 
     const size_t nr = get_nr();
     const size_t n = args->shape.n;
     const size_t k = args->shape.k;
     const size_t rhs_row_bytes = k / RHS_VALUES_PER_BYTE;
+    KAI_ASSUME(args->operand.rhs.stride.n >= rhs_row_bytes);
     const size_t packed_data_bytes = nr * rhs_row_bytes;
-    const size_t packed_panel_bytes = packed_data_bytes + nr * (RHS_SUM_BYTES + RHS_SCALE_BYTES + RHS_BIAS_BYTES);
-    KAI_ASSUME(n == 1 || args->operand.rhs.stride.n >= rhs_row_bytes);
-    KAI_ASSUME(n <= nr || args->operand.rhs_packed.stride.n >= packed_panel_bytes);
 
     const int8_t* lut = args->operand.lut.ptr != NULL ? (const int8_t*)args->operand.lut.ptr : default_lut;
     const int8_t lut_values[8] = {lut[0], lut[1], lut[2], lut[3], 0, 0, 0, 0};
@@ -220,9 +219,12 @@ static void run(
         uint8_t* packed_scales = packed_sums + nr * RHS_SUM_BYTES;
         uint8_t* packed_biases = packed_scales + nr * RHS_SCALE_BYTES;
         memcpy(packed_sums, sums, sizeof(sums));
-        memset(packed_scales, 0, nr * (RHS_SCALE_BYTES + RHS_BIAS_BYTES));
         memcpy(packed_scales, scales + n_base * RHS_SCALE_BYTES, block_width * RHS_SCALE_BYTES);
         memcpy(packed_biases, biases + n_base * RHS_BIAS_BYTES, block_width * RHS_BIAS_BYTES);
+        if (block_width < nr) {
+            memset(packed_scales + block_width * RHS_SCALE_BYTES, 0, (nr - block_width) * RHS_SCALE_BYTES);
+            memset(packed_biases + block_width * RHS_BIAS_BYTES, 0, (nr - block_width) * RHS_BIAS_BYTES);
+        }
     }
 }
 

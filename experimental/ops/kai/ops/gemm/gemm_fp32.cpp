@@ -83,105 +83,105 @@ GemmImplementation<float, float, float>::with_estimate(
 ),
 {
     "sme2_gemv_fp32bf16fp32_dot_16VL",
-    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme2() && args._Msize==1 && args._nbatches==1 && !args._indirect_input && !args._accumulate; },
+    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme2() && args._Msize==1 && args._nbatches==1 && !args._indirect_input; },
     nullptr,
     [](const GemmArgs &args) { return new GemvPretransposed<cls_sme2_gemv_fp32bf16fp32_dot_16VL, float, float, float>(args); }
 },
 {
     "sme_gemv_fp32bf16fp32_dot_8VL",
-    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme() && args._Msize==1 && args._nbatches==1 && !args._indirect_input && !args._accumulate; },
+    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme() && args._Msize==1 && args._nbatches==1 && !args._indirect_input; },
     nullptr,
     [](const GemmArgs &args) { return new GemvPretransposed<cls_sme_gemv_fp32bf16fp32_dot_8VL, float, float, float>(args); }
 },
 {
     "sme2_gemv_fp32_mla_16VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2() && args._Msize==1 && args._nbatches==1 && !args._indirect_input && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2() && args._Msize==1 && args._nbatches==1 && !args._indirect_input; },
     nullptr,
     [](const GemmArgs &args) { return new GemvPretransposed<cls_sme2_gemv_fp32_mla_16VL, float, float, float>(args); }
 },
 {
     "sme_gemv_fp32_mla_8VL",
-    [](const GemmArgs &args) { return args._ci->has_sme() && args._Msize==1 && args._nbatches==1 && !args._indirect_input && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme() && args._Msize==1 && args._nbatches==1 && !args._indirect_input; },
     nullptr,
     [](const GemmArgs &args) { return new GemvPretransposed<cls_sme_gemv_fp32_mla_8VL, float, float, float>(args); }
 },
 {
     "sme2_interleaved_nomerge_bf16fp32_mopa_1VLx4VL",
-    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme2() && args._ci->has_sme_b16f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme2() && args._ci->has_sme_b16f32(); },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<float>();
                                return args._Nsize >= 8*VL || args._Msize <= VL || (2*VL < args._Msize && args._Msize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_bf16fp32_mopa_1VLx4VL, float, float, float>(args); }
 },
 {
     "sme2_interleaved_nomerge_bf16fp32_mopa_4VLx1VL_lhs2VL",
-    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme2() && args._ci->has_sme_b16f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme2() && args._ci->has_sme_b16f32(); },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<float>();
                                return args._Nsize <= VL || (2*VL < args._Nsize && args._Nsize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_bf16fp32_mopa_4VLx1VL_lhs2VL, float, float, float>(args); }
 },
 {
     "sme2_interleaved_nomerge_bf16fp32_mopa_2VLx2VL",
-    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme2() && args._ci->has_sme_b16f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme2() && args._ci->has_sme_b16f32(); },
     nullptr,
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_bf16fp32_mopa_2VLx2VL, float, float, float>(args); }
 },
 {
     "sme2_interleaved_nomerge_fp32_mopa_1VLx4VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_f32f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_f32f32(); },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<float>();
                                return args._Nsize >= 8*VL || args._Msize <= VL || (2*VL < args._Msize && args._Msize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_fp32_mopa_1VLx4VL, float, float, float>(args); }
 },
 {
     "sme2_interleaved_nomerge_fp32_mopa_4VLx1VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_f32f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_f32f32(); },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<float>();
                                return args._Nsize <= VL || (2*VL < args._Nsize && args._Nsize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_fp32_mopa_4VLx1VL, float, float, float>(args); }
 },
 {
     "sme2_interleaved_nomerge_fp32_mopa_2VLx2VL",
-    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_f32f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme2() && args._ci->has_sme_f32f32(); },
     nullptr,
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme2_interleaved_nomerge_fp32_mopa_2VLx2VL, float, float, float>(args); }
 },
 {
     "sme_interleaved_nomerge_bf16fp32_mopa_1VLx4VL",
-    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme() && args._ci->has_sme_b16f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme() && args._ci->has_sme_b16f32(); },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<float>();
                                return args._Nsize >= 8*VL || args._Msize <= VL || (2*VL < args._Msize && args._Msize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_bf16fp32_mopa_1VLx4VL, float, float, float>(args); }
 },
 {
     "sme_interleaved_nomerge_bf16fp32_mopa_4VLx1VL_lhs2VL",
-    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme() && args._ci->has_sme_b16f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme() && args._ci->has_sme_b16f32(); },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<float>();
                                return args._Nsize <= VL || (2*VL < args._Nsize && args._Nsize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_bf16fp32_mopa_4VLx1VL_lhs2VL, float, float, float>(args); }
 },
 {
     "sme_interleaved_nomerge_bf16fp32_mopa_2VLx2VL",
-    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme() && args._ci->has_sme_b16f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._fast_mode && args._ci->has_sme() && args._ci->has_sme_b16f32(); },
     nullptr,
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_bf16fp32_mopa_2VLx2VL, float, float, float>(args); }
 },
 {
     "sme_interleaved_nomerge_fp32_mopa_1VLx4VL",
-    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_f32f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_f32f32(); },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<float>();
                                return args._Msize <= VL || (2*VL < args._Msize && args._Msize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_fp32_mopa_1VLx4VL, float, float, float>(args); }
 },
 {
     "sme_interleaved_nomerge_fp32_mopa_4VLx1VL",
-    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_f32f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_f32f32(); },
     [](const GemmArgs &args) { const auto VL = sme::get_vector_length<float>();
                                return args._Nsize <= VL || (2*VL < args._Nsize && args._Nsize <= 3*VL); },
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_fp32_mopa_4VLx1VL, float, float, float>(args); }
 },
 {
     "sme_interleaved_nomerge_fp32_mopa_2VLx2VL",
-    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_f32f32() && !args._accumulate; },
+    [](const GemmArgs &args) { return args._ci->has_sme() && args._ci->has_sme_f32f32(); },
     nullptr,
     [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_sme_interleaved_nomerge_fp32_mopa_2VLx2VL, float, float, float>(args); }
 },
@@ -274,17 +274,17 @@ GemmImplementation<float, float, float>::with_estimate(
     [](const GemmArgs &args) { return new GemmHybridIndirect<cls_a64_hybrid_fp32_mla_6x16, float, float, float>(args); }
 ),
 GemmImplementation<float, float, float>::with_estimate(
+    "a64_interleaved_nomerge_fp32_mla_8x12",
+    nullptr,
+    [](const GemmArgs &args) { return GemmInterleavedNoMerge<cls_a64_interleaved_nomerge_fp32_mla_8x12, float, float, float>::estimate_cycles<float>(args); },
+    [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_a64_interleaved_nomerge_fp32_mla_8x12, float, float, float>(args); }
+),
+GemmImplementation<float, float, float>::with_estimate(
     "a64_interleaved_fp32_mla_8x12",
     nullptr,
     [](const GemmArgs &args) { return GemmInterleaved<cls_a64_interleaved_fp32_mla_8x12, float, float, float>::estimate_cycles<float>(args); },
     [](const GemmArgs &args) { return new GemmInterleaved<cls_a64_interleaved_fp32_mla_8x12, float, float, float>(args); }
 ),
-{
-    "a64_interleaved_nomerge_fp32_mla_8x12",
-    nullptr,
-    nullptr,
-    [](const GemmArgs &args) { return new GemmInterleavedNoMerge<cls_a64_interleaved_nomerge_fp32_mla_8x12, float, float, float>(args); }
-},
 GemmImplementation<float, float, float>::with_estimate(
     "a64_ffinterleaved_bf16fp32_mmla_8x12",
     KernelWeightFormat::VL256_BL64_BF16,

@@ -13,7 +13,7 @@
     #define KAI_ASM_FUNCTION_TYPE(name)
     #define KAI_ASM_FUNCTION_LABEL(name) name PROC
     #define KAI_ASM_FUNCTION_END(name) ENDP
-    #define KAI_ASM_CODE(name) AREA name, CODE, READONLY
+    #define KAI_ASM_CODE(name) AREA name, CODE, READONLY, ALIGN=7
     #define KAI_ASM_ALIGN
     #define KAI_ASM_ALIGN_128 ALIGN 128
     #define KAI_ASM_LABEL(name) name

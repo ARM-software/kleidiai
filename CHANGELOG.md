@@ -12,6 +12,10 @@ KleidiAI follows the [Semantic Versioning](https://semver.org/) specification fo
 
 ## Upcoming Release
 
+- New SME2 micro-kernels:
+  - Planar INT8 depthwise convolution for 5x5 filters and stride 1, with per-channel floating-point requantization.
+- Fixes:
+  - Remove obsolete GCC diagnostic pragmas and correct assembly section alignment.
 - Documentation
   - Contribution policy updates to specify requirements for contribution.
 

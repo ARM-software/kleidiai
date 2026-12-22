@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <cstddef>
+
 #include "test/common/predicate_utils.hpp"
 
 namespace kai::test {
@@ -41,8 +43,9 @@ bool cpu_has_svei8mm();
 /// Returns a value indicating whether the current CPU supports FEAT_SVE and FEAT_BF16.
 bool cpu_has_svebf16();
 
-/// Returns a value indicating whether the current CPU supports FEAT_SVE with 256-bit vector lengths.
-bool cpu_has_sve_vl256();
+/// Returns whether SVE is available and the current vector length equals VlBits.
+template <size_t VlBits>
+bool cpu_has_sve_vl();
 
 /// Returns a value indicating whether the current CPU supports FEAT_SVE2.
 bool cpu_has_sve2();
@@ -52,6 +55,14 @@ bool cpu_has_sve2p1();
 
 /// Returns a value indicating whether the current CPU supports FEAT_SME.
 bool cpu_has_sme();
+
+/// Returns whether SME is available and the current streaming vector length equals VlBits.
+template <size_t VlBits>
+bool cpu_has_sme_vl();
+
+/// Returns whether SME is available and the current streaming vector length is at least VlBits.
+template <size_t VlBits>
+bool cpu_has_sme_vl_minimum();
 
 /// Returns a value indicating whether the current CPU supports FEAT_SME2.
 bool cpu_has_sme2();

@@ -42,11 +42,6 @@ public:
         return 2;
     }
 
-    static constexpr bool supports_accumulate()
-    {
-        return true;
-    }
-
     StdTransformsSVE<lhs_operand_type, rhs_operand_type, result_type, 6, 4, 4, 2> transforms = {};
     template<typename T>
     static inline PerformanceParameters get_performance_parameters(const CPUInfo *ci)

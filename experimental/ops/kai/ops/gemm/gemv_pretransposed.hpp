@@ -48,8 +48,7 @@ public:
         assert(!_args._fixed_format);
         assert(_args._Ksections == 1);
 
-        /* For now don't do any blocking. TODO: figure out if we should. */
-        if (strategy::supports_accumulate() && args._cfg && args._cfg->inner_block_size) {
+        if (!std::is_same<OutputStage, Requantize32>::value && args._cfg && args._cfg->inner_block_size) {
             k_block = args._cfg->inner_block_size;
         } else {
             k_block = args._Ksize;
@@ -73,6 +72,10 @@ public:
         profiler prof;
 #endif
         strategy strat(_args._ci);
+
+        const bool do_activation = std::is_same<Tri, float>::value ||
+                                   std::is_same<Tri, bfloat16>::value ||
+                                   std::is_same<Tri, __fp16>::value;
 
         auto& g_arrays = this->_gemm_arrays;
 
@@ -113,23 +116,28 @@ public:
                     ka.rhs = _B_transposed + multi * _buffer_per_multi +
                              n * roundup(_args._Ksize, strategy::k_unroll()) + k0 * strategy::out_width();
                     ka.dst = g_arrays._Cptr + multi * g_arrays._C_multi_stride + n;
-                    ka.bias = (g_arrays._bias && k0 == 0 && !_args._accumulate) ?
+                    ka.bias = (g_arrays._bias && k0 == 0 && _args._beta != 0.0f) ?
                         g_arrays._bias + multi * g_arrays._bias_multi_stride + n : nullptr;
-                    ka.accumulate = (k0 != 0) || _args._accumulate;
-                    ka.clamp_min = std::is_integral<Tri>::value ? std::numeric_limits<Tri>::lowest() :
-                        static_cast<Tri>(-std::numeric_limits<float>::infinity());
-                    ka.clamp_max = std::is_integral<Tri>::value ? std::numeric_limits<Tri>::max() :
-                        static_cast<Tri>(std::numeric_limits<float>::infinity());
-                    if (kmax == _args._Ksize) {
-                        switch (_args._act.type) {
-                            default:
-                            case Activation::Type::None:
-                                break;
-                            case Activation::Type::BoundedReLU:
-                                ka.clamp_max = static_cast<Tri>(_args._act.param1);
-                                /* fall through */
-                            case Activation::Type::ReLU:
-                                ka.clamp_min = static_cast<Tri>(0);
+                    // Set up alpha/beta; GEMVs do accumulation/bias at the
+                    // start and alpha at the end, so need to divide beta by
+                    // alpha.
+                    ka.alpha = _args._alpha;
+                    ka.beta = ((k0 == 0) ? _args._beta : 1.0f) / ka.alpha;
+
+                    if (do_activation) {
+                        ka.clamp_min = static_cast<Tri>(-std::numeric_limits<float>::infinity());
+                        ka.clamp_max = static_cast<Tri>(std::numeric_limits<float>::infinity());
+                        if (kmax == _args._Ksize) {
+                            switch (_args._act.type) {
+                                default:
+                                case Activation::Type::None:
+                                    break;
+                                case Activation::Type::BoundedReLU:
+                                    ka.clamp_max = static_cast<Tri>(_args._act.param1);
+                                    /* fall through */
+                                case Activation::Type::ReLU:
+                                    ka.clamp_min = static_cast<Tri>(0);
+                            }
                         }
                     }
                     this->set_kernel_output_args(ka, multi, n, _os);

@@ -42,30 +42,29 @@
 
 KAI_ASM_FUNCTION_TYPE(kai_ops_a64_hybrid_s8qs_dot_6x16)
 KAI_ASM_FUNCTION_LABEL(kai_ops_a64_hybrid_s8qs_dot_6x16)
-    stp x20, x21, [sp, -144]!
-    stp x22, x23, [sp, 16]
-    stp x24, x25, [sp, 32]
-    stp x26, x27, [sp, 48]
-    str x28, [sp, 64]
-    stp d8, d9, [sp, 72]
-    stp d10, d11, [sp, 88]
-    stp d12, d13, [sp, 104]
-    stp d14, d15, [sp, 120]
-    mov x9, #0
-    ldr x2, [x0, #0x60]
-    ldr x1, [x0, #0x18]
-    cmp x2, #0
-    cset x28, NE
+    str x19, [sp, -80]!
+    stp d8, d9, [sp, 8]
+    stp d10, d11, [sp, 24]
+    stp d12, d13, [sp, 40]
+    stp d14, d15, [sp, 56]
+    mov x19, #0
+    ldr x1, [x0, #0x40]
+    ldr w3, [x0, #0x94]
     cmp x1, #0
+    csel x3, x3, XZR, EQ
+    ldr x2, [x0, #0x18]
     ldr x1, [x0, #0x78]
+    ldr x17, [x0, #0]
+    tst w3, #0x7fffffff
+    cset x16, NE
+    cmp x2, #0
     cset x2, NE
-    ldr x27, [x0, #0]
     cmp x1, #0
     cset x1, NE
-    orr x28, x28, x2, LSL #3
-    orr x28, x28, x1, LSL #4
+    orr x16, x16, x2, LSL #3
+    orr x16, x16, x1, LSL #4
 KAI_ASM_LABEL(label_1)  // Row loop
-    sub x1, x27, x9
+    sub x1, x17, x19
     cmp x1, #0x6
     bge label_136
     cmp x1, #0x4
@@ -75,116 +74,116 @@ KAI_ASM_LABEL(label_1)  // Row loop
     bgt label_55
     beq label_28
     ldr x1, [x0, #0x58]
-    ldr x25, [x0, #0x50]
-    ldr x24, [x0, #0x78]
-    ldr x23, [x0, #0x88]
-    ldr x22, [x0, #0x8]
-    ldr x21, [x0, #0x30]
-    ldr x20, [x0, #0x40]
-    madd x25, x9, x1, x25
+    ldr x14, [x0, #0x50]
+    ldr x13, [x0, #0x78]
+    ldr x12, [x0, #0x88]
+    ldr x11, [x0, #0x8]
+    ldr x10, [x0, #0x30]
+    ldr x9, [x0, #0x40]
+    madd x14, x19, x1, x14
 KAI_ASM_LABEL(label_2)  // Height 1: Column loop
     movi v8.4s, #0
     movi v9.4s, #0
     movi v10.4s, #0
     movi v11.4s, #0
     ldr x3, [x0, #0x28]
-    tbnz x28, #3, label_4
+    tbnz x16, #3, label_4
     ldr x8, [x0, #0x20]
     ldr x7, [x0, #0x10]
-    madd x8, x9, x3, x8
+    madd x8, x19, x3, x8
     b label_6
 KAI_ASM_LABEL(label_4)  // Height 1: setup indirect input
-    mov x26, #0
+    mov x15, #0
 KAI_ASM_LABEL(label_5)  // Height 1: String loop
     ldr x1, [x0, #0x20]
     ldr x2, [x0, #0x18]
-    ldr x1, [x1, x26, LSL #0x3]
-    ldr x7, [x2, x26, LSL #0x3]
-    add x1, x1, x9, LSL #3
+    ldr x1, [x1, x15, LSL #0x3]
+    ldr x7, [x2, x15, LSL #0x3]
+    add x1, x1, x19, LSL #3
     ldr x8, [x1, #0]
-    cbnz x26, label_6
+    cbnz x15, label_6
     add x8, x8, x3
 KAI_ASM_LABEL(label_6)  // Height 1: input setup done
     cmp x7, #0x10
     blt label_9
     ldr q0, [x8, #0]
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     cmp x7, #0x20
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     blt label_8
 KAI_ASM_LABEL(label_7)  // Height 1: Multiply loop: Main loop head
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     sub x7, x7, #0x10
     add x8, x8, #0x10
     cmp x7, #0x20
     prfm pldl1keep, [x8, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     KAI_ASM_INST(0x4fa0e8eb)  // sdot v11.4s, v7.16b, v0.4b[3]
     ldr q0, [x8, #0]
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     bge label_7
 KAI_ASM_LABEL(label_8)  // Height 1: Multiply loop: Single iteration only
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     add x8, x8, #0x10
     sub x7, x7, #0x10
     prfm pldl1keep, [x8, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa0e8eb)  // sdot v11.4s, v7.16b, v0.4b[3]
 KAI_ASM_LABEL(label_9)  // Height 1: Multiply loop: Main loop skip
@@ -193,15 +192,15 @@ KAI_ASM_LABEL(label_9)  // Height 1: Multiply loop: Main loop skip
     blt label_11
 KAI_ASM_LABEL(label_10)  // Height 1: Multiply loop: Odd block loop
     ldr s0, [x8], #0x4
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     sub x7, x7, #0x4
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     cmp x7, #0x4
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     bge label_10
@@ -215,47 +214,47 @@ KAI_ASM_LABEL(label_11)  // Height 1: Multiply loop: Skip odd blocks
 KAI_ASM_LABEL(label_12)  // Height 1: Multiply loop: Ragged operand read: partial_0_0
     ldr b0, [x8, #0]
 KAI_ASM_LABEL(label_13)  // Height 1: Multiply loop: Ragged operand read: Done
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
 KAI_ASM_LABEL(label_14)  // Height 1: Multiply loop: No odd multiplies
-    tbz x28, #3, label_15
+    tbz x16, #3, label_15
     ldr x1, [x0, #0x10]
-    add x26, x26, #0x1
-    cmp x26, x1
+    add x15, x15, #0x1
+    cmp x15, x1
     bne label_5
 KAI_ASM_LABEL(label_15)  // Height 1: no string loop
-    ldr q0, [x20, #0]
-    ldr q1, [x20, #0x10]
-    ldr q2, [x20, #0x20]
-    ldr q3, [x20, #0x30]
-    add x20, x20, #0x40
-    prfm pstl1keep, [x25, #0]
+    ldr q0, [x9, #0]
+    ldr q1, [x9, #0x10]
+    ldr q2, [x9, #0x20]
+    ldr q3, [x9, #0x30]
+    add x9, x9, #0x40
+    prfm pstl1keep, [x14, #0]
     add v8.4s, v8.4s, v0.4s
     add v9.4s, v9.4s, v1.4s
     add v10.4s, v10.4s, v2.4s
     add v11.4s, v11.4s, v3.4s
-    tbz x28, #4, label_16
-    ldr q0, [x23, #0]
-    ldr q4, [x24, #0]
-    ldr q1, [x23, #0x10]
-    ldr q5, [x24, #0x10]
-    ldr q2, [x23, #0x20]
-    ldr q6, [x24, #0x20]
-    ldr q3, [x23, #0x30]
-    ldr q7, [x24, #0x30]
-    add x23, x23, #0x40
-    add x24, x24, #0x40
+    tbz x16, #4, label_16
+    ldr q0, [x12, #0]
+    ldr q4, [x13, #0]
+    ldr q1, [x12, #0x10]
+    ldr q5, [x13, #0x10]
+    ldr q2, [x12, #0x20]
+    ldr q6, [x13, #0x20]
+    ldr q3, [x12, #0x30]
+    ldr q7, [x13, #0x30]
+    add x12, x12, #0x40
+    add x13, x13, #0x40
     b label_17
 KAI_ASM_LABEL(label_16)  // Height 1: per layer parameters
-    add x2, x0, #0x9c
-    add x1, x0, #0x98
+    add x2, x0, #0xa4
+    add x1, x0, #0xa0
     ld1r { v0.4s }, [x2]
     ld1r { v4.4s }, [x1]
     mov v1.16b, v0.16b
@@ -267,14 +266,14 @@ KAI_ASM_LABEL(label_16)  // Height 1: per layer parameters
 KAI_ASM_LABEL(label_17)  // Height 1: parameters loaded
     sqdmulh v8.4s, v8.4s, v4.4s
     sqdmulh v9.4s, v9.4s, v5.4s
-    add x2, x0, #0x94
-    add x1, x0, #0xa4
+    add x2, x0, #0x9c
+    add x1, x0, #0xac
     ld1r { v4.4s }, [x2]
     sqdmulh v10.4s, v10.4s, v6.4s
     ld1r { v6.4s }, [x1]
     sqdmulh v11.4s, v11.4s, v7.4s
-    add x1, x0, #0xa0
-    cmp x22, #0x10
+    add x1, x0, #0xa8
+    cmp x11, #0x10
     ld1r { v5.4s }, [x1]
     srshl v8.4s, v8.4s, v0.4s
     srshl v9.4s, v9.4s, v1.4s
@@ -296,67 +295,67 @@ KAI_ASM_LABEL(label_17)  // Height 1: parameters loaded
     uzp1 v9.8h, v10.8h, v11.8h
     uzp1 v8.16b, v8.16b, v9.16b
     bge label_26
-    tbz x22, #3, label_21
-    str d8, [x25], #0x8
-    tbz x22, #2, label_19
-    st1 { v8.s }[2], [x25], #0x4
-    tbz x22, #1, label_18
-    st1 { v8.h }[6], [x25], #0x2
-    tbz x22, #0, label_25
-    st1 { v8.b }[14], [x25]
+    tbz x11, #3, label_21
+    str d8, [x14], #0x8
+    tbz x11, #2, label_19
+    st1 { v8.s }[2], [x14], #0x4
+    tbz x11, #1, label_18
+    st1 { v8.h }[6], [x14], #0x2
+    tbz x11, #0, label_25
+    st1 { v8.b }[14], [x14]
     b label_25
 KAI_ASM_LABEL(label_18)  // Height 1: Partial direct writeback: partial_0_12
-    tbz x22, #0, label_25
-    st1 { v8.b }[12], [x25]
+    tbz x11, #0, label_25
+    st1 { v8.b }[12], [x14]
     b label_25
 KAI_ASM_LABEL(label_19)  // Height 1: Partial direct writeback: partial_1_8
-    tbz x22, #1, label_20
-    st1 { v8.h }[4], [x25], #0x2
-    tbz x22, #0, label_25
-    st1 { v8.b }[10], [x25]
+    tbz x11, #1, label_20
+    st1 { v8.h }[4], [x14], #0x2
+    tbz x11, #0, label_25
+    st1 { v8.b }[10], [x14]
     b label_25
 KAI_ASM_LABEL(label_20)  // Height 1: Partial direct writeback: partial_0_8
-    tbz x22, #0, label_25
-    st1 { v8.b }[8], [x25]
+    tbz x11, #0, label_25
+    st1 { v8.b }[8], [x14]
     b label_25
 KAI_ASM_LABEL(label_21)  // Height 1: Partial direct writeback: partial_2_0
-    tbz x22, #2, label_23
-    str s8, [x25], #0x4
-    tbz x22, #1, label_22
-    st1 { v8.h }[2], [x25], #0x2
-    tbz x22, #0, label_25
-    st1 { v8.b }[6], [x25]
+    tbz x11, #2, label_23
+    str s8, [x14], #0x4
+    tbz x11, #1, label_22
+    st1 { v8.h }[2], [x14], #0x2
+    tbz x11, #0, label_25
+    st1 { v8.b }[6], [x14]
     b label_25
 KAI_ASM_LABEL(label_22)  // Height 1: Partial direct writeback: partial_0_4
-    tbz x22, #0, label_25
-    st1 { v8.b }[4], [x25]
+    tbz x11, #0, label_25
+    st1 { v8.b }[4], [x14]
     b label_25
 KAI_ASM_LABEL(label_23)  // Height 1: Partial direct writeback: partial_1_0
-    tbz x22, #1, label_24
-    str h8, [x25], #0x2
-    tbz x22, #0, label_25
-    st1 { v8.b }[2], [x25]
+    tbz x11, #1, label_24
+    str h8, [x14], #0x2
+    tbz x11, #0, label_25
+    st1 { v8.b }[2], [x14]
     b label_25
 KAI_ASM_LABEL(label_24)  // Height 1: Partial direct writeback: partial_0_0
-    str b8, [x25, #0]
+    str b8, [x14, #0]
 KAI_ASM_LABEL(label_25)  // Height 1: Partial direct writeback: Done
     b label_27
 KAI_ASM_LABEL(label_26)  // Height 1: Full writeback
-    str q8, [x25, #0]
-    add x25, x25, #0x10
+    str q8, [x14, #0]
+    add x14, x14, #0x10
 KAI_ASM_LABEL(label_27)  // Height 1: Writeback done
-    subs x22, x22, #0x10
+    subs x11, x11, #0x10
     bgt label_2
     b label_163
 KAI_ASM_LABEL(label_28)  // Height 2
     ldr x1, [x0, #0x58]
-    ldr x25, [x0, #0x50]
-    ldr x24, [x0, #0x78]
-    ldr x23, [x0, #0x88]
-    ldr x22, [x0, #0x8]
-    ldr x21, [x0, #0x30]
-    ldr x20, [x0, #0x40]
-    madd x25, x9, x1, x25
+    ldr x14, [x0, #0x50]
+    ldr x13, [x0, #0x78]
+    ldr x12, [x0, #0x88]
+    ldr x11, [x0, #0x8]
+    ldr x10, [x0, #0x30]
+    ldr x9, [x0, #0x40]
+    madd x14, x19, x1, x14
 KAI_ASM_LABEL(label_29)  // Height 2: Column loop
     movi v8.4s, #0
     movi v9.4s, #0
@@ -367,23 +366,23 @@ KAI_ASM_LABEL(label_29)  // Height 2: Column loop
     movi v14.4s, #0
     movi v15.4s, #0
     ldr x3, [x0, #0x28]
-    tbnz x28, #3, label_31
+    tbnz x16, #3, label_31
     ldr x8, [x0, #0x20]
     ldr x7, [x0, #0x10]
-    madd x8, x9, x3, x8
+    madd x8, x19, x3, x8
     add x6, x8, x3
     b label_33
 KAI_ASM_LABEL(label_31)  // Height 2: setup indirect input
-    mov x26, #0
+    mov x15, #0
 KAI_ASM_LABEL(label_32)  // Height 2: String loop
     ldr x1, [x0, #0x20]
     ldr x2, [x0, #0x18]
-    ldr x1, [x1, x26, LSL #0x3]
-    ldr x7, [x2, x26, LSL #0x3]
-    add x1, x1, x9, LSL #3
+    ldr x1, [x1, x15, LSL #0x3]
+    ldr x7, [x2, x15, LSL #0x3]
+    add x1, x1, x19, LSL #3
     ldr x8, [x1, #0]
     ldr x6, [x1, #0x8]
-    cbnz x26, label_33
+    cbnz x15, label_33
     add x8, x8, x3
     add x6, x6, x3
 KAI_ASM_LABEL(label_33)  // Height 2: input setup done
@@ -392,117 +391,117 @@ KAI_ASM_LABEL(label_33)  // Height 2: input setup done
     ldr q0, [x8, #0]
     ldr q1, [x6, #0]
     cmp x7, #0x20
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     blt label_35
 KAI_ASM_LABEL(label_34)  // Height 2: Multiply loop: Main loop head
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     sub x7, x7, #0x10
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     add x8, x8, #0x10
     add x6, x6, #0x10
     cmp x7, #0x20
     prfm pldl1keep, [x8, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     prfm pldl1keep, [x6, #0x80]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     KAI_ASM_INST(0x4fa0e8eb)  // sdot v11.4s, v7.16b, v0.4b[3]
     ldr q0, [x8, #0]
     KAI_ASM_INST(0x4fa1e8ef)  // sdot v15.4s, v7.16b, v1.4b[3]
     ldr q1, [x6, #0]
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     bge label_34
 KAI_ASM_LABEL(label_35)  // Height 2: Multiply loop: Single iteration only
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     add x8, x8, #0x10
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     add x6, x6, #0x10
     sub x7, x7, #0x10
     prfm pldl1keep, [x8, #0x80]
     prfm pldl1keep, [x6, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa0e8eb)  // sdot v11.4s, v7.16b, v0.4b[3]
@@ -515,16 +514,16 @@ KAI_ASM_LABEL(label_37)  // Height 2: Multiply loop: Odd block loop
     ldr s0, [x8], #0x4
     ldr s1, [x6], #0x4
     sub x7, x7, #0x4
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     cmp x7, #0x4
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
@@ -543,58 +542,58 @@ KAI_ASM_LABEL(label_39)  // Height 2: Multiply loop: Ragged operand read: partia
     ldr b0, [x8, #0]
     ldr b1, [x6, #0]
 KAI_ASM_LABEL(label_40)  // Height 2: Multiply loop: Ragged operand read: Done
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
 KAI_ASM_LABEL(label_41)  // Height 2: Multiply loop: No odd multiplies
-    tbz x28, #3, label_42
+    tbz x16, #3, label_42
     ldr x1, [x0, #0x10]
-    add x26, x26, #0x1
-    cmp x26, x1
+    add x15, x15, #0x1
+    cmp x15, x1
     bne label_32
 KAI_ASM_LABEL(label_42)  // Height 2: no string loop
-    ldr q0, [x20, #0]
-    ldr q1, [x20, #0x10]
-    ldr q2, [x20, #0x20]
-    ldr q3, [x20, #0x30]
-    add x20, x20, #0x40
+    ldr q0, [x9, #0]
+    ldr q1, [x9, #0x10]
+    ldr q2, [x9, #0x20]
+    ldr q3, [x9, #0x30]
+    add x9, x9, #0x40
     ldr x1, [x0, #0x58]
-    prfm pstl1keep, [x25, #0]
+    prfm pstl1keep, [x14, #0]
     add v8.4s, v8.4s, v0.4s
     add v9.4s, v9.4s, v1.4s
     add v12.4s, v12.4s, v0.4s
     add v13.4s, v13.4s, v1.4s
     add v10.4s, v10.4s, v2.4s
     add v11.4s, v11.4s, v3.4s
-    add x8, x25, x1
+    add x8, x14, x1
     prfm pstl1keep, [x8, #0]
     add v14.4s, v14.4s, v2.4s
     add v15.4s, v15.4s, v3.4s
-    tbz x28, #4, label_43
-    ldr q0, [x23, #0]
-    ldr q4, [x24, #0]
-    ldr q1, [x23, #0x10]
-    ldr q5, [x24, #0x10]
-    ldr q2, [x23, #0x20]
-    ldr q6, [x24, #0x20]
-    ldr q3, [x23, #0x30]
-    ldr q7, [x24, #0x30]
-    add x23, x23, #0x40
-    add x24, x24, #0x40
+    tbz x16, #4, label_43
+    ldr q0, [x12, #0]
+    ldr q4, [x13, #0]
+    ldr q1, [x12, #0x10]
+    ldr q5, [x13, #0x10]
+    ldr q2, [x12, #0x20]
+    ldr q6, [x13, #0x20]
+    ldr q3, [x12, #0x30]
+    ldr q7, [x13, #0x30]
+    add x12, x12, #0x40
+    add x13, x13, #0x40
     b label_44
 KAI_ASM_LABEL(label_43)  // Height 2: per layer parameters
-    add x2, x0, #0x9c
-    add x1, x0, #0x98
+    add x2, x0, #0xa4
+    add x1, x0, #0xa0
     ld1r { v0.4s }, [x2]
     ld1r { v4.4s }, [x1]
     mov v1.16b, v0.16b
@@ -606,12 +605,12 @@ KAI_ASM_LABEL(label_43)  // Height 2: per layer parameters
 KAI_ASM_LABEL(label_44)  // Height 2: parameters loaded
     sqdmulh v8.4s, v8.4s, v4.4s
     sqdmulh v9.4s, v9.4s, v5.4s
-    add x3, x0, #0x94
-    add x2, x0, #0xa4
+    add x3, x0, #0x9c
+    add x2, x0, #0xac
     sqdmulh v10.4s, v10.4s, v6.4s
     sqdmulh v11.4s, v11.4s, v7.4s
-    add x1, x0, #0xa0
-    cmp x22, #0x10
+    add x1, x0, #0xa8
+    cmp x11, #0x10
     sqdmulh v12.4s, v12.4s, v4.4s
     ld1r { v4.4s }, [x3]
     sqdmulh v13.4s, v13.4s, v5.4s
@@ -658,83 +657,83 @@ KAI_ASM_LABEL(label_44)  // Height 2: parameters loaded
     uzp1 v8.16b, v8.16b, v9.16b
     uzp1 v12.16b, v12.16b, v13.16b
     bge label_53
-    tbz x22, #3, label_48
-    str d8, [x25], #0x8
+    tbz x11, #3, label_48
+    str d8, [x14], #0x8
     str d12, [x8], #0x8
-    tbz x22, #2, label_46
-    st1 { v8.s }[2], [x25], #0x4
+    tbz x11, #2, label_46
+    st1 { v8.s }[2], [x14], #0x4
     st1 { v12.s }[2], [x8], #0x4
-    tbz x22, #1, label_45
-    st1 { v8.h }[6], [x25], #0x2
+    tbz x11, #1, label_45
+    st1 { v8.h }[6], [x14], #0x2
     st1 { v12.h }[6], [x8], #0x2
-    tbz x22, #0, label_52
-    st1 { v8.b }[14], [x25]
+    tbz x11, #0, label_52
+    st1 { v8.b }[14], [x14]
     st1 { v12.b }[14], [x8]
     b label_52
 KAI_ASM_LABEL(label_45)  // Height 2: Partial direct writeback: partial_0_12
-    tbz x22, #0, label_52
-    st1 { v8.b }[12], [x25]
+    tbz x11, #0, label_52
+    st1 { v8.b }[12], [x14]
     st1 { v12.b }[12], [x8]
     b label_52
 KAI_ASM_LABEL(label_46)  // Height 2: Partial direct writeback: partial_1_8
-    tbz x22, #1, label_47
-    st1 { v8.h }[4], [x25], #0x2
+    tbz x11, #1, label_47
+    st1 { v8.h }[4], [x14], #0x2
     st1 { v12.h }[4], [x8], #0x2
-    tbz x22, #0, label_52
-    st1 { v8.b }[10], [x25]
+    tbz x11, #0, label_52
+    st1 { v8.b }[10], [x14]
     st1 { v12.b }[10], [x8]
     b label_52
 KAI_ASM_LABEL(label_47)  // Height 2: Partial direct writeback: partial_0_8
-    tbz x22, #0, label_52
-    st1 { v8.b }[8], [x25]
+    tbz x11, #0, label_52
+    st1 { v8.b }[8], [x14]
     st1 { v12.b }[8], [x8]
     b label_52
 KAI_ASM_LABEL(label_48)  // Height 2: Partial direct writeback: partial_2_0
-    tbz x22, #2, label_50
-    str s8, [x25], #0x4
+    tbz x11, #2, label_50
+    str s8, [x14], #0x4
     str s12, [x8], #0x4
-    tbz x22, #1, label_49
-    st1 { v8.h }[2], [x25], #0x2
+    tbz x11, #1, label_49
+    st1 { v8.h }[2], [x14], #0x2
     st1 { v12.h }[2], [x8], #0x2
-    tbz x22, #0, label_52
-    st1 { v8.b }[6], [x25]
+    tbz x11, #0, label_52
+    st1 { v8.b }[6], [x14]
     st1 { v12.b }[6], [x8]
     b label_52
 KAI_ASM_LABEL(label_49)  // Height 2: Partial direct writeback: partial_0_4
-    tbz x22, #0, label_52
-    st1 { v8.b }[4], [x25]
+    tbz x11, #0, label_52
+    st1 { v8.b }[4], [x14]
     st1 { v12.b }[4], [x8]
     b label_52
 KAI_ASM_LABEL(label_50)  // Height 2: Partial direct writeback: partial_1_0
-    tbz x22, #1, label_51
-    str h8, [x25], #0x2
+    tbz x11, #1, label_51
+    str h8, [x14], #0x2
     str h12, [x8], #0x2
-    tbz x22, #0, label_52
-    st1 { v8.b }[2], [x25]
+    tbz x11, #0, label_52
+    st1 { v8.b }[2], [x14]
     st1 { v12.b }[2], [x8]
     b label_52
 KAI_ASM_LABEL(label_51)  // Height 2: Partial direct writeback: partial_0_0
-    str b8, [x25, #0]
+    str b8, [x14, #0]
     str b12, [x8, #0]
 KAI_ASM_LABEL(label_52)  // Height 2: Partial direct writeback: Done
     b label_54
 KAI_ASM_LABEL(label_53)  // Height 2: Full writeback
-    str q8, [x25, #0]
-    add x25, x25, #0x10
+    str q8, [x14, #0]
+    add x14, x14, #0x10
     str q12, [x8, #0]
 KAI_ASM_LABEL(label_54)  // Height 2: Writeback done
-    subs x22, x22, #0x10
+    subs x11, x11, #0x10
     bgt label_29
     b label_163
 KAI_ASM_LABEL(label_55)  // Height 3
     ldr x1, [x0, #0x58]
-    ldr x25, [x0, #0x50]
-    ldr x24, [x0, #0x78]
-    ldr x23, [x0, #0x88]
-    ldr x22, [x0, #0x8]
-    ldr x21, [x0, #0x30]
-    ldr x20, [x0, #0x40]
-    madd x25, x9, x1, x25
+    ldr x14, [x0, #0x50]
+    ldr x13, [x0, #0x78]
+    ldr x12, [x0, #0x88]
+    ldr x11, [x0, #0x8]
+    ldr x10, [x0, #0x30]
+    ldr x9, [x0, #0x40]
+    madd x14, x19, x1, x14
 KAI_ASM_LABEL(label_56)  // Height 3: Column loop
     movi v8.4s, #0
     movi v9.4s, #0
@@ -749,25 +748,25 @@ KAI_ASM_LABEL(label_56)  // Height 3: Column loop
     movi v18.4s, #0
     movi v19.4s, #0
     ldr x3, [x0, #0x28]
-    tbnz x28, #3, label_58
+    tbnz x16, #3, label_58
     ldr x8, [x0, #0x20]
     ldr x7, [x0, #0x10]
-    madd x8, x9, x3, x8
+    madd x8, x19, x3, x8
     add x6, x8, x3
     add x5, x6, x3
     b label_60
 KAI_ASM_LABEL(label_58)  // Height 3: setup indirect input
-    mov x26, #0
+    mov x15, #0
 KAI_ASM_LABEL(label_59)  // Height 3: String loop
     ldr x1, [x0, #0x20]
     ldr x2, [x0, #0x18]
-    ldr x1, [x1, x26, LSL #0x3]
-    ldr x7, [x2, x26, LSL #0x3]
-    add x1, x1, x9, LSL #3
+    ldr x1, [x1, x15, LSL #0x3]
+    ldr x7, [x2, x15, LSL #0x3]
+    add x1, x1, x19, LSL #3
     ldr x8, [x1, #0]
     ldr x6, [x1, #0x8]
     ldr x5, [x1, #0x10]
-    cbnz x26, label_60
+    cbnz x15, label_60
     add x8, x8, x3
     add x6, x6, x3
     add x5, x5, x3
@@ -778,8 +777,8 @@ KAI_ASM_LABEL(label_60)  // Height 3: input setup done
     ldr q1, [x6, #0]
     cmp x7, #0x20
     ldr q2, [x5, #0]
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     blt label_62
 KAI_ASM_LABEL(label_61)  // Height 3: Multiply loop: Main loop head
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
@@ -787,12 +786,12 @@ KAI_ASM_LABEL(label_61)  // Height 3: Multiply loop: Main loop head
     sub x7, x7, #0x10
     add x8, x8, #0x10
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     add x6, x6, #0x10
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     add x5, x5, #0x10
     cmp x7, #0x20
     prfm pldl1keep, [x8, #0x80]
@@ -800,64 +799,64 @@ KAI_ASM_LABEL(label_61)  // Height 3: Multiply loop: Main loop head
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     prfm pldl1keep, [x5, #0x80]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d0)  // sdot v16.4s, v6.16b, v2.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f1)  // sdot v17.4s, v7.16b, v2.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d2)  // sdot v18.4s, v6.16b, v2.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f3)  // sdot v19.4s, v7.16b, v2.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d0)  // sdot v16.4s, v6.16b, v2.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f1)  // sdot v17.4s, v7.16b, v2.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d2)  // sdot v18.4s, v6.16b, v2.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f3)  // sdot v19.4s, v7.16b, v2.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d0)  // sdot v16.4s, v6.16b, v2.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8f1)  // sdot v17.4s, v7.16b, v2.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d2)  // sdot v18.4s, v6.16b, v2.4b[3]
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     KAI_ASM_INST(0x4fa0e8eb)  // sdot v11.4s, v7.16b, v0.4b[3]
     ldr q0, [x8, #0]
     KAI_ASM_INST(0x4fa1e8ef)  // sdot v15.4s, v7.16b, v1.4b[3]
     ldr q1, [x6, #0]
     KAI_ASM_INST(0x4fa2e8f3)  // sdot v19.4s, v7.16b, v2.4b[3]
     ldr q2, [x5, #0]
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     bge label_61
 KAI_ASM_LABEL(label_62)  // Height 3: Multiply loop: Single iteration only
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
@@ -865,65 +864,65 @@ KAI_ASM_LABEL(label_62)  // Height 3: Multiply loop: Single iteration only
     add x8, x8, #0x10
     add x6, x6, #0x10
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     add x5, x5, #0x10
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     sub x7, x7, #0x10
     prfm pldl1keep, [x8, #0x80]
     prfm pldl1keep, [x6, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     prfm pldl1keep, [x5, #0x80]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d0)  // sdot v16.4s, v6.16b, v2.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f1)  // sdot v17.4s, v7.16b, v2.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d2)  // sdot v18.4s, v6.16b, v2.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f3)  // sdot v19.4s, v7.16b, v2.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d0)  // sdot v16.4s, v6.16b, v2.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f1)  // sdot v17.4s, v7.16b, v2.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d2)  // sdot v18.4s, v6.16b, v2.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f3)  // sdot v19.4s, v7.16b, v2.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d0)  // sdot v16.4s, v6.16b, v2.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8f1)  // sdot v17.4s, v7.16b, v2.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d2)  // sdot v18.4s, v6.16b, v2.4b[3]
@@ -939,18 +938,18 @@ KAI_ASM_LABEL(label_64)  // Height 3: Multiply loop: Odd block loop
     ldr s1, [x6], #0x4
     sub x7, x7, #0x4
     ldr s2, [x5], #0x4
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     cmp x7, #0x4
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
@@ -974,17 +973,17 @@ KAI_ASM_LABEL(label_66)  // Height 3: Multiply loop: Ragged operand read: partia
     ldr b1, [x6, #0]
     ldr b2, [x5, #0]
 KAI_ASM_LABEL(label_67)  // Height 3: Multiply loop: Ragged operand read: Done
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
@@ -992,26 +991,26 @@ KAI_ASM_LABEL(label_67)  // Height 3: Multiply loop: Ragged operand read: Done
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
 KAI_ASM_LABEL(label_68)  // Height 3: Multiply loop: No odd multiplies
-    tbz x28, #3, label_69
+    tbz x16, #3, label_69
     ldr x1, [x0, #0x10]
-    add x26, x26, #0x1
-    cmp x26, x1
+    add x15, x15, #0x1
+    cmp x15, x1
     bne label_59
 KAI_ASM_LABEL(label_69)  // Height 3: no string loop
-    ldr q0, [x20, #0]
-    ldr q1, [x20, #0x10]
-    ldr q2, [x20, #0x20]
-    ldr q3, [x20, #0x30]
-    add x20, x20, #0x40
+    ldr q0, [x9, #0]
+    ldr q1, [x9, #0x10]
+    ldr q2, [x9, #0x20]
+    ldr q3, [x9, #0x30]
+    add x9, x9, #0x40
     ldr x1, [x0, #0x58]
-    prfm pstl1keep, [x25, #0]
+    prfm pstl1keep, [x14, #0]
     add v8.4s, v8.4s, v0.4s
     add v9.4s, v9.4s, v1.4s
     add v12.4s, v12.4s, v0.4s
     add v13.4s, v13.4s, v1.4s
     add v10.4s, v10.4s, v2.4s
     add v11.4s, v11.4s, v3.4s
-    add x8, x25, x1
+    add x8, x14, x1
     add x7, x8, x1
     prfm pstl1keep, [x8, #0]
     prfm pstl1keep, [x7, #0]
@@ -1021,21 +1020,21 @@ KAI_ASM_LABEL(label_69)  // Height 3: no string loop
     add v17.4s, v17.4s, v1.4s
     add v18.4s, v18.4s, v2.4s
     add v19.4s, v19.4s, v3.4s
-    tbz x28, #4, label_70
-    ldr q0, [x23, #0]
-    ldr q4, [x24, #0]
-    ldr q1, [x23, #0x10]
-    ldr q5, [x24, #0x10]
-    ldr q2, [x23, #0x20]
-    ldr q6, [x24, #0x20]
-    ldr q3, [x23, #0x30]
-    ldr q7, [x24, #0x30]
-    add x23, x23, #0x40
-    add x24, x24, #0x40
+    tbz x16, #4, label_70
+    ldr q0, [x12, #0]
+    ldr q4, [x13, #0]
+    ldr q1, [x12, #0x10]
+    ldr q5, [x13, #0x10]
+    ldr q2, [x12, #0x20]
+    ldr q6, [x13, #0x20]
+    ldr q3, [x12, #0x30]
+    ldr q7, [x13, #0x30]
+    add x12, x12, #0x40
+    add x13, x13, #0x40
     b label_71
 KAI_ASM_LABEL(label_70)  // Height 3: per layer parameters
-    add x2, x0, #0x9c
-    add x1, x0, #0x98
+    add x2, x0, #0xa4
+    add x1, x0, #0xa0
     ld1r { v0.4s }, [x2]
     ld1r { v4.4s }, [x1]
     mov v1.16b, v0.16b
@@ -1047,12 +1046,12 @@ KAI_ASM_LABEL(label_70)  // Height 3: per layer parameters
 KAI_ASM_LABEL(label_71)  // Height 3: parameters loaded
     sqdmulh v8.4s, v8.4s, v4.4s
     sqdmulh v9.4s, v9.4s, v5.4s
-    add x3, x0, #0x94
-    add x2, x0, #0xa4
+    add x3, x0, #0x9c
+    add x2, x0, #0xac
     sqdmulh v10.4s, v10.4s, v6.4s
     sqdmulh v11.4s, v11.4s, v7.4s
-    add x1, x0, #0xa0
-    cmp x22, #0x10
+    add x1, x0, #0xa8
+    cmp x11, #0x10
     sqdmulh v12.4s, v12.4s, v4.4s
     sqdmulh v13.4s, v13.4s, v5.4s
     sqdmulh v14.4s, v14.4s, v6.4s
@@ -1122,99 +1121,99 @@ KAI_ASM_LABEL(label_71)  // Height 3: parameters loaded
     uzp1 v12.16b, v12.16b, v13.16b
     uzp1 v16.16b, v16.16b, v17.16b
     bge label_80
-    tbz x22, #3, label_75
-    str d8, [x25], #0x8
+    tbz x11, #3, label_75
+    str d8, [x14], #0x8
     str d12, [x8], #0x8
     str d16, [x7], #0x8
-    tbz x22, #2, label_73
-    st1 { v8.s }[2], [x25], #0x4
+    tbz x11, #2, label_73
+    st1 { v8.s }[2], [x14], #0x4
     st1 { v12.s }[2], [x8], #0x4
     st1 { v16.s }[2], [x7], #0x4
-    tbz x22, #1, label_72
-    st1 { v8.h }[6], [x25], #0x2
+    tbz x11, #1, label_72
+    st1 { v8.h }[6], [x14], #0x2
     st1 { v12.h }[6], [x8], #0x2
     st1 { v16.h }[6], [x7], #0x2
-    tbz x22, #0, label_79
-    st1 { v8.b }[14], [x25]
+    tbz x11, #0, label_79
+    st1 { v8.b }[14], [x14]
     st1 { v12.b }[14], [x8]
     st1 { v16.b }[14], [x7]
     b label_79
 KAI_ASM_LABEL(label_72)  // Height 3: Partial direct writeback: partial_0_12
-    tbz x22, #0, label_79
-    st1 { v8.b }[12], [x25]
+    tbz x11, #0, label_79
+    st1 { v8.b }[12], [x14]
     st1 { v12.b }[12], [x8]
     st1 { v16.b }[12], [x7]
     b label_79
 KAI_ASM_LABEL(label_73)  // Height 3: Partial direct writeback: partial_1_8
-    tbz x22, #1, label_74
-    st1 { v8.h }[4], [x25], #0x2
+    tbz x11, #1, label_74
+    st1 { v8.h }[4], [x14], #0x2
     st1 { v12.h }[4], [x8], #0x2
     st1 { v16.h }[4], [x7], #0x2
-    tbz x22, #0, label_79
-    st1 { v8.b }[10], [x25]
+    tbz x11, #0, label_79
+    st1 { v8.b }[10], [x14]
     st1 { v12.b }[10], [x8]
     st1 { v16.b }[10], [x7]
     b label_79
 KAI_ASM_LABEL(label_74)  // Height 3: Partial direct writeback: partial_0_8
-    tbz x22, #0, label_79
-    st1 { v8.b }[8], [x25]
+    tbz x11, #0, label_79
+    st1 { v8.b }[8], [x14]
     st1 { v12.b }[8], [x8]
     st1 { v16.b }[8], [x7]
     b label_79
 KAI_ASM_LABEL(label_75)  // Height 3: Partial direct writeback: partial_2_0
-    tbz x22, #2, label_77
-    str s8, [x25], #0x4
+    tbz x11, #2, label_77
+    str s8, [x14], #0x4
     str s12, [x8], #0x4
     str s16, [x7], #0x4
-    tbz x22, #1, label_76
-    st1 { v8.h }[2], [x25], #0x2
+    tbz x11, #1, label_76
+    st1 { v8.h }[2], [x14], #0x2
     st1 { v12.h }[2], [x8], #0x2
     st1 { v16.h }[2], [x7], #0x2
-    tbz x22, #0, label_79
-    st1 { v8.b }[6], [x25]
+    tbz x11, #0, label_79
+    st1 { v8.b }[6], [x14]
     st1 { v12.b }[6], [x8]
     st1 { v16.b }[6], [x7]
     b label_79
 KAI_ASM_LABEL(label_76)  // Height 3: Partial direct writeback: partial_0_4
-    tbz x22, #0, label_79
-    st1 { v8.b }[4], [x25]
+    tbz x11, #0, label_79
+    st1 { v8.b }[4], [x14]
     st1 { v12.b }[4], [x8]
     st1 { v16.b }[4], [x7]
     b label_79
 KAI_ASM_LABEL(label_77)  // Height 3: Partial direct writeback: partial_1_0
-    tbz x22, #1, label_78
-    str h8, [x25], #0x2
+    tbz x11, #1, label_78
+    str h8, [x14], #0x2
     str h12, [x8], #0x2
     str h16, [x7], #0x2
-    tbz x22, #0, label_79
-    st1 { v8.b }[2], [x25]
+    tbz x11, #0, label_79
+    st1 { v8.b }[2], [x14]
     st1 { v12.b }[2], [x8]
     st1 { v16.b }[2], [x7]
     b label_79
 KAI_ASM_LABEL(label_78)  // Height 3: Partial direct writeback: partial_0_0
-    str b8, [x25, #0]
+    str b8, [x14, #0]
     str b12, [x8, #0]
     str b16, [x7, #0]
 KAI_ASM_LABEL(label_79)  // Height 3: Partial direct writeback: Done
     b label_81
 KAI_ASM_LABEL(label_80)  // Height 3: Full writeback
-    str q8, [x25, #0]
-    add x25, x25, #0x10
+    str q8, [x14, #0]
+    add x14, x14, #0x10
     str q12, [x8, #0]
     str q16, [x7, #0]
 KAI_ASM_LABEL(label_81)  // Height 3: Writeback done
-    subs x22, x22, #0x10
+    subs x11, x11, #0x10
     bgt label_56
     b label_163
 KAI_ASM_LABEL(label_82)  // Height 4
     ldr x1, [x0, #0x58]
-    ldr x25, [x0, #0x50]
-    ldr x24, [x0, #0x78]
-    ldr x23, [x0, #0x88]
-    ldr x22, [x0, #0x8]
-    ldr x21, [x0, #0x30]
-    ldr x20, [x0, #0x40]
-    madd x25, x9, x1, x25
+    ldr x14, [x0, #0x50]
+    ldr x13, [x0, #0x78]
+    ldr x12, [x0, #0x88]
+    ldr x11, [x0, #0x8]
+    ldr x10, [x0, #0x30]
+    ldr x9, [x0, #0x40]
+    madd x14, x19, x1, x14
 KAI_ASM_LABEL(label_83)  // Height 4: Column loop
     movi v8.4s, #0
     movi v9.4s, #0
@@ -1233,27 +1232,27 @@ KAI_ASM_LABEL(label_83)  // Height 4: Column loop
     movi v22.4s, #0
     movi v23.4s, #0
     ldr x3, [x0, #0x28]
-    tbnz x28, #3, label_85
+    tbnz x16, #3, label_85
     ldr x8, [x0, #0x20]
     ldr x7, [x0, #0x10]
-    madd x8, x9, x3, x8
+    madd x8, x19, x3, x8
     add x6, x8, x3
     add x5, x6, x3
     add x4, x5, x3
     b label_87
 KAI_ASM_LABEL(label_85)  // Height 4: setup indirect input
-    mov x26, #0
+    mov x15, #0
 KAI_ASM_LABEL(label_86)  // Height 4: String loop
     ldr x1, [x0, #0x20]
     ldr x2, [x0, #0x18]
-    ldr x1, [x1, x26, LSL #0x3]
-    ldr x7, [x2, x26, LSL #0x3]
-    add x1, x1, x9, LSL #3
+    ldr x1, [x1, x15, LSL #0x3]
+    ldr x7, [x2, x15, LSL #0x3]
+    add x1, x1, x19, LSL #3
     ldr x8, [x1, #0]
     ldr x6, [x1, #0x8]
     ldr x5, [x1, #0x10]
     ldr x4, [x1, #0x18]
-    cbnz x26, label_87
+    cbnz x15, label_87
     add x8, x8, x3
     add x6, x6, x3
     add x5, x5, x3
@@ -1266,8 +1265,8 @@ KAI_ASM_LABEL(label_87)  // Height 4: input setup done
     cmp x7, #0x20
     ldr q2, [x5, #0]
     ldr q3, [x4, #0]
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     blt label_89
 KAI_ASM_LABEL(label_88)  // Height 4: Multiply loop: Main loop head
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
@@ -1276,7 +1275,7 @@ KAI_ASM_LABEL(label_88)  // Height 4: Multiply loop: Main loop head
     add x8, x8, #0x10
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d4)  // sdot v20.4s, v6.16b, v3.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     add x6, x6, #0x10
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
@@ -1284,7 +1283,7 @@ KAI_ASM_LABEL(label_88)  // Height 4: Multiply loop: Main loop head
     add x4, x4, #0x10
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     cmp x7, #0x20
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
@@ -1292,70 +1291,70 @@ KAI_ASM_LABEL(label_88)  // Height 4: Multiply loop: Main loop head
     prfm pldl1keep, [x6, #0x80]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d6)  // sdot v22.4s, v6.16b, v3.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     prfm pldl1keep, [x5, #0x80]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     prfm pldl1keep, [x4, #0x80]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f7)  // sdot v23.4s, v7.16b, v3.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d0)  // sdot v16.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d4)  // sdot v20.4s, v6.16b, v3.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f1)  // sdot v17.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f5)  // sdot v21.4s, v7.16b, v3.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d2)  // sdot v18.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d6)  // sdot v22.4s, v6.16b, v3.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f3)  // sdot v19.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f7)  // sdot v23.4s, v7.16b, v3.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d0)  // sdot v16.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d4)  // sdot v20.4s, v6.16b, v3.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f1)  // sdot v17.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f5)  // sdot v21.4s, v7.16b, v3.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d2)  // sdot v18.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d6)  // sdot v22.4s, v6.16b, v3.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f3)  // sdot v19.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f7)  // sdot v23.4s, v7.16b, v3.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d0)  // sdot v16.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d4)  // sdot v20.4s, v6.16b, v3.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8f1)  // sdot v17.4s, v7.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8f5)  // sdot v21.4s, v7.16b, v3.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d2)  // sdot v18.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d6)  // sdot v22.4s, v6.16b, v3.4b[3]
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     KAI_ASM_INST(0x4fa0e8eb)  // sdot v11.4s, v7.16b, v0.4b[3]
     ldr q0, [x8, #0]
     KAI_ASM_INST(0x4fa1e8ef)  // sdot v15.4s, v7.16b, v1.4b[3]
@@ -1364,7 +1363,7 @@ KAI_ASM_LABEL(label_88)  // Height 4: Multiply loop: Main loop head
     ldr q2, [x5, #0]
     KAI_ASM_INST(0x4fa3e8f7)  // sdot v23.4s, v7.16b, v3.4b[3]
     ldr q3, [x4, #0]
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     bge label_88
 KAI_ASM_LABEL(label_89)  // Height 4: Multiply loop: Single iteration only
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
@@ -1373,7 +1372,7 @@ KAI_ASM_LABEL(label_89)  // Height 4: Multiply loop: Single iteration only
     add x6, x6, #0x10
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d4)  // sdot v20.4s, v6.16b, v3.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     add x5, x5, #0x10
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
@@ -1381,7 +1380,7 @@ KAI_ASM_LABEL(label_89)  // Height 4: Multiply loop: Single iteration only
     prfm pldl1keep, [x8, #0x80]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     prfm pldl1keep, [x6, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
@@ -1389,64 +1388,64 @@ KAI_ASM_LABEL(label_89)  // Height 4: Multiply loop: Single iteration only
     prfm pldl1keep, [x5, #0x80]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d6)  // sdot v22.4s, v6.16b, v3.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     prfm pldl1keep, [x4, #0x80]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f7)  // sdot v23.4s, v7.16b, v3.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d0)  // sdot v16.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d4)  // sdot v20.4s, v6.16b, v3.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f1)  // sdot v17.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f5)  // sdot v21.4s, v7.16b, v3.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d2)  // sdot v18.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d6)  // sdot v22.4s, v6.16b, v3.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f3)  // sdot v19.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f7)  // sdot v23.4s, v7.16b, v3.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d0)  // sdot v16.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d4)  // sdot v20.4s, v6.16b, v3.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f1)  // sdot v17.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f5)  // sdot v21.4s, v7.16b, v3.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d2)  // sdot v18.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d6)  // sdot v22.4s, v6.16b, v3.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f3)  // sdot v19.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f7)  // sdot v23.4s, v7.16b, v3.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d0)  // sdot v16.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d4)  // sdot v20.4s, v6.16b, v3.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8f1)  // sdot v17.4s, v7.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8f5)  // sdot v21.4s, v7.16b, v3.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d2)  // sdot v18.4s, v6.16b, v2.4b[3]
@@ -1466,19 +1465,19 @@ KAI_ASM_LABEL(label_91)  // Height 4: Multiply loop: Odd block loop
     ldr s2, [x5], #0x4
     ldr s3, [x4], #0x4
     cmp x7, #0x4
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d4)  // sdot v20.4s, v6.16b, v3.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
@@ -1507,19 +1506,19 @@ KAI_ASM_LABEL(label_93)  // Height 4: Multiply loop: Ragged operand read: partia
     ldr b2, [x5, #0]
     ldr b3, [x4, #0]
 KAI_ASM_LABEL(label_94)  // Height 4: Multiply loop: Ragged operand read: Done
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d4)  // sdot v20.4s, v6.16b, v3.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
@@ -1529,26 +1528,26 @@ KAI_ASM_LABEL(label_94)  // Height 4: Multiply loop: Ragged operand read: Done
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f7)  // sdot v23.4s, v7.16b, v3.4b[0]
 KAI_ASM_LABEL(label_95)  // Height 4: Multiply loop: No odd multiplies
-    tbz x28, #3, label_96
+    tbz x16, #3, label_96
     ldr x1, [x0, #0x10]
-    add x26, x26, #0x1
-    cmp x26, x1
+    add x15, x15, #0x1
+    cmp x15, x1
     bne label_86
 KAI_ASM_LABEL(label_96)  // Height 4: no string loop
-    ldr q0, [x20, #0]
-    ldr q1, [x20, #0x10]
-    ldr q2, [x20, #0x20]
-    ldr q3, [x20, #0x30]
-    add x20, x20, #0x40
+    ldr q0, [x9, #0]
+    ldr q1, [x9, #0x10]
+    ldr q2, [x9, #0x20]
+    ldr q3, [x9, #0x30]
+    add x9, x9, #0x40
     ldr x1, [x0, #0x58]
-    prfm pstl1keep, [x25, #0]
+    prfm pstl1keep, [x14, #0]
     add v8.4s, v8.4s, v0.4s
     add v9.4s, v9.4s, v1.4s
     add v12.4s, v12.4s, v0.4s
     add v13.4s, v13.4s, v1.4s
     add v10.4s, v10.4s, v2.4s
     add v11.4s, v11.4s, v3.4s
-    add x8, x25, x1
+    add x8, x14, x1
     add x7, x8, x1
     add x6, x7, x1
     prfm pstl1keep, [x8, #0]
@@ -1564,21 +1563,21 @@ KAI_ASM_LABEL(label_96)  // Height 4: no string loop
     add v21.4s, v21.4s, v1.4s
     add v22.4s, v22.4s, v2.4s
     add v23.4s, v23.4s, v3.4s
-    tbz x28, #4, label_97
-    ldr q0, [x23, #0]
-    ldr q4, [x24, #0]
-    ldr q1, [x23, #0x10]
-    ldr q5, [x24, #0x10]
-    ldr q2, [x23, #0x20]
-    ldr q6, [x24, #0x20]
-    ldr q3, [x23, #0x30]
-    ldr q7, [x24, #0x30]
-    add x23, x23, #0x40
-    add x24, x24, #0x40
+    tbz x16, #4, label_97
+    ldr q0, [x12, #0]
+    ldr q4, [x13, #0]
+    ldr q1, [x12, #0x10]
+    ldr q5, [x13, #0x10]
+    ldr q2, [x12, #0x20]
+    ldr q6, [x13, #0x20]
+    ldr q3, [x12, #0x30]
+    ldr q7, [x13, #0x30]
+    add x12, x12, #0x40
+    add x13, x13, #0x40
     b label_98
 KAI_ASM_LABEL(label_97)  // Height 4: per layer parameters
-    add x2, x0, #0x9c
-    add x1, x0, #0x98
+    add x2, x0, #0xa4
+    add x1, x0, #0xa0
     ld1r { v0.4s }, [x2]
     ld1r { v4.4s }, [x1]
     mov v1.16b, v0.16b
@@ -1590,12 +1589,12 @@ KAI_ASM_LABEL(label_97)  // Height 4: per layer parameters
 KAI_ASM_LABEL(label_98)  // Height 4: parameters loaded
     sqdmulh v8.4s, v8.4s, v4.4s
     sqdmulh v9.4s, v9.4s, v5.4s
-    add x3, x0, #0x94
-    add x2, x0, #0xa4
+    add x3, x0, #0x9c
+    add x2, x0, #0xac
     sqdmulh v10.4s, v10.4s, v6.4s
     sqdmulh v11.4s, v11.4s, v7.4s
-    add x1, x0, #0xa0
-    cmp x22, #0x10
+    add x1, x0, #0xa8
+    cmp x11, #0x10
     sqdmulh v12.4s, v12.4s, v4.4s
     sqdmulh v13.4s, v13.4s, v5.4s
     sqdmulh v14.4s, v14.4s, v6.4s
@@ -1688,115 +1687,115 @@ KAI_ASM_LABEL(label_98)  // Height 4: parameters loaded
     uzp1 v16.16b, v16.16b, v17.16b
     uzp1 v20.16b, v20.16b, v21.16b
     bge label_107
-    tbz x22, #3, label_102
-    str d8, [x25], #0x8
+    tbz x11, #3, label_102
+    str d8, [x14], #0x8
     str d12, [x8], #0x8
     str d16, [x7], #0x8
     str d20, [x6], #0x8
-    tbz x22, #2, label_100
-    st1 { v8.s }[2], [x25], #0x4
+    tbz x11, #2, label_100
+    st1 { v8.s }[2], [x14], #0x4
     st1 { v12.s }[2], [x8], #0x4
     st1 { v16.s }[2], [x7], #0x4
     st1 { v20.s }[2], [x6], #0x4
-    tbz x22, #1, label_99
-    st1 { v8.h }[6], [x25], #0x2
+    tbz x11, #1, label_99
+    st1 { v8.h }[6], [x14], #0x2
     st1 { v12.h }[6], [x8], #0x2
     st1 { v16.h }[6], [x7], #0x2
     st1 { v20.h }[6], [x6], #0x2
-    tbz x22, #0, label_106
-    st1 { v8.b }[14], [x25]
+    tbz x11, #0, label_106
+    st1 { v8.b }[14], [x14]
     st1 { v12.b }[14], [x8]
     st1 { v16.b }[14], [x7]
     st1 { v20.b }[14], [x6]
     b label_106
 KAI_ASM_LABEL(label_99)  // Height 4: Partial direct writeback: partial_0_12
-    tbz x22, #0, label_106
-    st1 { v8.b }[12], [x25]
+    tbz x11, #0, label_106
+    st1 { v8.b }[12], [x14]
     st1 { v12.b }[12], [x8]
     st1 { v16.b }[12], [x7]
     st1 { v20.b }[12], [x6]
     b label_106
 KAI_ASM_LABEL(label_100)  // Height 4: Partial direct writeback: partial_1_8
-    tbz x22, #1, label_101
-    st1 { v8.h }[4], [x25], #0x2
+    tbz x11, #1, label_101
+    st1 { v8.h }[4], [x14], #0x2
     st1 { v12.h }[4], [x8], #0x2
     st1 { v16.h }[4], [x7], #0x2
     st1 { v20.h }[4], [x6], #0x2
-    tbz x22, #0, label_106
-    st1 { v8.b }[10], [x25]
+    tbz x11, #0, label_106
+    st1 { v8.b }[10], [x14]
     st1 { v12.b }[10], [x8]
     st1 { v16.b }[10], [x7]
     st1 { v20.b }[10], [x6]
     b label_106
 KAI_ASM_LABEL(label_101)  // Height 4: Partial direct writeback: partial_0_8
-    tbz x22, #0, label_106
-    st1 { v8.b }[8], [x25]
+    tbz x11, #0, label_106
+    st1 { v8.b }[8], [x14]
     st1 { v12.b }[8], [x8]
     st1 { v16.b }[8], [x7]
     st1 { v20.b }[8], [x6]
     b label_106
 KAI_ASM_LABEL(label_102)  // Height 4: Partial direct writeback: partial_2_0
-    tbz x22, #2, label_104
-    str s8, [x25], #0x4
+    tbz x11, #2, label_104
+    str s8, [x14], #0x4
     str s12, [x8], #0x4
     str s16, [x7], #0x4
     str s20, [x6], #0x4
-    tbz x22, #1, label_103
-    st1 { v8.h }[2], [x25], #0x2
+    tbz x11, #1, label_103
+    st1 { v8.h }[2], [x14], #0x2
     st1 { v12.h }[2], [x8], #0x2
     st1 { v16.h }[2], [x7], #0x2
     st1 { v20.h }[2], [x6], #0x2
-    tbz x22, #0, label_106
-    st1 { v8.b }[6], [x25]
+    tbz x11, #0, label_106
+    st1 { v8.b }[6], [x14]
     st1 { v12.b }[6], [x8]
     st1 { v16.b }[6], [x7]
     st1 { v20.b }[6], [x6]
     b label_106
 KAI_ASM_LABEL(label_103)  // Height 4: Partial direct writeback: partial_0_4
-    tbz x22, #0, label_106
-    st1 { v8.b }[4], [x25]
+    tbz x11, #0, label_106
+    st1 { v8.b }[4], [x14]
     st1 { v12.b }[4], [x8]
     st1 { v16.b }[4], [x7]
     st1 { v20.b }[4], [x6]
     b label_106
 KAI_ASM_LABEL(label_104)  // Height 4: Partial direct writeback: partial_1_0
-    tbz x22, #1, label_105
-    str h8, [x25], #0x2
+    tbz x11, #1, label_105
+    str h8, [x14], #0x2
     str h12, [x8], #0x2
     str h16, [x7], #0x2
     str h20, [x6], #0x2
-    tbz x22, #0, label_106
-    st1 { v8.b }[2], [x25]
+    tbz x11, #0, label_106
+    st1 { v8.b }[2], [x14]
     st1 { v12.b }[2], [x8]
     st1 { v16.b }[2], [x7]
     st1 { v20.b }[2], [x6]
     b label_106
 KAI_ASM_LABEL(label_105)  // Height 4: Partial direct writeback: partial_0_0
-    str b8, [x25, #0]
+    str b8, [x14, #0]
     str b12, [x8, #0]
     str b16, [x7, #0]
     str b20, [x6, #0]
 KAI_ASM_LABEL(label_106)  // Height 4: Partial direct writeback: Done
     b label_108
 KAI_ASM_LABEL(label_107)  // Height 4: Full writeback
-    str q8, [x25, #0]
-    add x25, x25, #0x10
+    str q8, [x14, #0]
+    add x14, x14, #0x10
     str q12, [x8, #0]
     str q16, [x7, #0]
     str q20, [x6, #0]
 KAI_ASM_LABEL(label_108)  // Height 4: Writeback done
-    subs x22, x22, #0x10
+    subs x11, x11, #0x10
     bgt label_83
     b label_163
 KAI_ASM_LABEL(label_109)  // Height 5
     ldr x1, [x0, #0x58]
-    ldr x25, [x0, #0x50]
-    ldr x24, [x0, #0x78]
-    ldr x23, [x0, #0x88]
-    ldr x22, [x0, #0x8]
-    ldr x21, [x0, #0x30]
-    ldr x20, [x0, #0x40]
-    madd x25, x9, x1, x25
+    ldr x14, [x0, #0x50]
+    ldr x13, [x0, #0x78]
+    ldr x12, [x0, #0x88]
+    ldr x11, [x0, #0x8]
+    ldr x10, [x0, #0x30]
+    ldr x9, [x0, #0x40]
+    madd x14, x19, x1, x14
 KAI_ASM_LABEL(label_110)  // Height 5: Column loop
     movi v8.4s, #0
     movi v9.4s, #0
@@ -1819,29 +1818,29 @@ KAI_ASM_LABEL(label_110)  // Height 5: Column loop
     movi v26.4s, #0
     movi v27.4s, #0
     ldr x3, [x0, #0x28]
-    tbnz x28, #3, label_112
+    tbnz x16, #3, label_112
     ldr x8, [x0, #0x20]
     ldr x7, [x0, #0x10]
-    madd x8, x9, x3, x8
+    madd x8, x19, x3, x8
     add x6, x8, x3
     add x5, x6, x3
     add x4, x5, x3
     add x2, x4, x3
     b label_114
 KAI_ASM_LABEL(label_112)  // Height 5: setup indirect input
-    mov x26, #0
+    mov x15, #0
 KAI_ASM_LABEL(label_113)  // Height 5: String loop
     ldr x1, [x0, #0x20]
     ldr x2, [x0, #0x18]
-    ldr x1, [x1, x26, LSL #0x3]
-    ldr x7, [x2, x26, LSL #0x3]
-    add x1, x1, x9, LSL #3
+    ldr x1, [x1, x15, LSL #0x3]
+    ldr x7, [x2, x15, LSL #0x3]
+    add x1, x1, x19, LSL #3
     ldr x8, [x1, #0]
     ldr x6, [x1, #0x8]
     ldr x5, [x1, #0x10]
     ldr x4, [x1, #0x18]
     ldr x2, [x1, #0x20]
-    cbnz x26, label_114
+    cbnz x15, label_114
     add x8, x8, x3
     add x6, x6, x3
     add x5, x5, x3
@@ -1856,8 +1855,8 @@ KAI_ASM_LABEL(label_114)  // Height 5: input setup done
     ldr q2, [x5, #0]
     ldr q3, [x4, #0]
     ldr q4, [x2, #0]
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     blt label_116
 KAI_ASM_LABEL(label_115)  // Height 5: Multiply loop: Main loop head
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
@@ -1869,7 +1868,7 @@ KAI_ASM_LABEL(label_115)  // Height 5: Multiply loop: Main loop head
     add x6, x6, #0x10
     add x5, x5, #0x10
     KAI_ASM_INST(0x4f84e0d8)  // sdot v24.4s, v6.16b, v4.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     add x4, x4, #0x10
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
@@ -1878,7 +1877,7 @@ KAI_ASM_LABEL(label_115)  // Height 5: Multiply loop: Main loop head
     cmp x7, #0x20
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0f9)  // sdot v25.4s, v7.16b, v4.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     prfm pldl1keep, [x8, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
@@ -1889,80 +1888,80 @@ KAI_ASM_LABEL(label_115)  // Height 5: Multiply loop: Main loop head
     prfm pldl1keep, [x4, #0x80]
     prfm pldl1keep, [x2, #0x80]
     KAI_ASM_INST(0x4f84e0da)  // sdot v26.4s, v6.16b, v4.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f7)  // sdot v23.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0fb)  // sdot v27.4s, v7.16b, v4.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d0)  // sdot v16.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d4)  // sdot v20.4s, v6.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0d8)  // sdot v24.4s, v6.16b, v4.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f1)  // sdot v17.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f5)  // sdot v21.4s, v7.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0f9)  // sdot v25.4s, v7.16b, v4.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d2)  // sdot v18.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d6)  // sdot v22.4s, v6.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0da)  // sdot v26.4s, v6.16b, v4.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f3)  // sdot v19.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f7)  // sdot v23.4s, v7.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0fb)  // sdot v27.4s, v7.16b, v4.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d0)  // sdot v16.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d4)  // sdot v20.4s, v6.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8d8)  // sdot v24.4s, v6.16b, v4.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f1)  // sdot v17.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f5)  // sdot v21.4s, v7.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8f9)  // sdot v25.4s, v7.16b, v4.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d2)  // sdot v18.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d6)  // sdot v22.4s, v6.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8da)  // sdot v26.4s, v6.16b, v4.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f3)  // sdot v19.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f7)  // sdot v23.4s, v7.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8fb)  // sdot v27.4s, v7.16b, v4.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d0)  // sdot v16.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d4)  // sdot v20.4s, v6.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8d8)  // sdot v24.4s, v6.16b, v4.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8f1)  // sdot v17.4s, v7.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8f5)  // sdot v21.4s, v7.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8f9)  // sdot v25.4s, v7.16b, v4.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d2)  // sdot v18.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d6)  // sdot v22.4s, v6.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8da)  // sdot v26.4s, v6.16b, v4.4b[3]
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     KAI_ASM_INST(0x4fa0e8eb)  // sdot v11.4s, v7.16b, v0.4b[3]
     ldr q0, [x8, #0]
     KAI_ASM_INST(0x4fa1e8ef)  // sdot v15.4s, v7.16b, v1.4b[3]
@@ -1973,7 +1972,7 @@ KAI_ASM_LABEL(label_115)  // Height 5: Multiply loop: Main loop head
     ldr q3, [x4, #0]
     KAI_ASM_INST(0x4fa4e8fb)  // sdot v27.4s, v7.16b, v4.4b[3]
     ldr q4, [x2, #0]
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     bge label_115
 KAI_ASM_LABEL(label_116)  // Height 5: Multiply loop: Single iteration only
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
@@ -1985,7 +1984,7 @@ KAI_ASM_LABEL(label_116)  // Height 5: Multiply loop: Single iteration only
     add x5, x5, #0x10
     add x4, x4, #0x10
     KAI_ASM_INST(0x4f84e0d8)  // sdot v24.4s, v6.16b, v4.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     add x2, x2, #0x10
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
@@ -1994,7 +1993,7 @@ KAI_ASM_LABEL(label_116)  // Height 5: Multiply loop: Single iteration only
     prfm pldl1keep, [x6, #0x80]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0f9)  // sdot v25.4s, v7.16b, v4.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     sub x7, x7, #0x10
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
@@ -2004,74 +2003,74 @@ KAI_ASM_LABEL(label_116)  // Height 5: Multiply loop: Single iteration only
     KAI_ASM_INST(0x4f83e0d6)  // sdot v22.4s, v6.16b, v3.4b[0]
     prfm pldl1keep, [x2, #0x80]
     KAI_ASM_INST(0x4f84e0da)  // sdot v26.4s, v6.16b, v4.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f7)  // sdot v23.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0fb)  // sdot v27.4s, v7.16b, v4.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d0)  // sdot v16.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d4)  // sdot v20.4s, v6.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0d8)  // sdot v24.4s, v6.16b, v4.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f1)  // sdot v17.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f5)  // sdot v21.4s, v7.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0f9)  // sdot v25.4s, v7.16b, v4.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d2)  // sdot v18.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d6)  // sdot v22.4s, v6.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0da)  // sdot v26.4s, v6.16b, v4.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f3)  // sdot v19.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f7)  // sdot v23.4s, v7.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0fb)  // sdot v27.4s, v7.16b, v4.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d0)  // sdot v16.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d4)  // sdot v20.4s, v6.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8d8)  // sdot v24.4s, v6.16b, v4.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f1)  // sdot v17.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f5)  // sdot v21.4s, v7.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8f9)  // sdot v25.4s, v7.16b, v4.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d2)  // sdot v18.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d6)  // sdot v22.4s, v6.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8da)  // sdot v26.4s, v6.16b, v4.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f3)  // sdot v19.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f7)  // sdot v23.4s, v7.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8fb)  // sdot v27.4s, v7.16b, v4.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d0)  // sdot v16.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d4)  // sdot v20.4s, v6.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8d8)  // sdot v24.4s, v6.16b, v4.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8f1)  // sdot v17.4s, v7.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8f5)  // sdot v21.4s, v7.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8f9)  // sdot v25.4s, v7.16b, v4.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d2)  // sdot v18.4s, v6.16b, v2.4b[3]
@@ -2094,21 +2093,21 @@ KAI_ASM_LABEL(label_118)  // Height 5: Multiply loop: Odd block loop
     ldr s3, [x4], #0x4
     cmp x7, #0x4
     ldr s4, [x2], #0x4
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d4)  // sdot v20.4s, v6.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0d8)  // sdot v24.4s, v6.16b, v4.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0f9)  // sdot v25.4s, v7.16b, v4.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
@@ -2142,21 +2141,21 @@ KAI_ASM_LABEL(label_120)  // Height 5: Multiply loop: Ragged operand read: parti
     ldr b3, [x4, #0]
     ldr b4, [x2, #0]
 KAI_ASM_LABEL(label_121)  // Height 5: Multiply loop: Ragged operand read: Done
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d4)  // sdot v20.4s, v6.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0d8)  // sdot v24.4s, v6.16b, v4.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0f9)  // sdot v25.4s, v7.16b, v4.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
@@ -2168,26 +2167,26 @@ KAI_ASM_LABEL(label_121)  // Height 5: Multiply loop: Ragged operand read: Done
     KAI_ASM_INST(0x4f83e0f7)  // sdot v23.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0fb)  // sdot v27.4s, v7.16b, v4.4b[0]
 KAI_ASM_LABEL(label_122)  // Height 5: Multiply loop: No odd multiplies
-    tbz x28, #3, label_123
+    tbz x16, #3, label_123
     ldr x1, [x0, #0x10]
-    add x26, x26, #0x1
-    cmp x26, x1
+    add x15, x15, #0x1
+    cmp x15, x1
     bne label_113
 KAI_ASM_LABEL(label_123)  // Height 5: no string loop
-    ldr q0, [x20, #0]
-    ldr q1, [x20, #0x10]
-    ldr q2, [x20, #0x20]
-    ldr q3, [x20, #0x30]
-    add x20, x20, #0x40
+    ldr q0, [x9, #0]
+    ldr q1, [x9, #0x10]
+    ldr q2, [x9, #0x20]
+    ldr q3, [x9, #0x30]
+    add x9, x9, #0x40
     ldr x1, [x0, #0x58]
-    prfm pstl1keep, [x25, #0]
+    prfm pstl1keep, [x14, #0]
     add v8.4s, v8.4s, v0.4s
     add v9.4s, v9.4s, v1.4s
     add v12.4s, v12.4s, v0.4s
     add v13.4s, v13.4s, v1.4s
     add v10.4s, v10.4s, v2.4s
     add v11.4s, v11.4s, v3.4s
-    add x8, x25, x1
+    add x8, x14, x1
     add x7, x8, x1
     add x6, x7, x1
     prfm pstl1keep, [x8, #0]
@@ -2209,21 +2208,21 @@ KAI_ASM_LABEL(label_123)  // Height 5: no string loop
     add v25.4s, v25.4s, v1.4s
     add v26.4s, v26.4s, v2.4s
     add v27.4s, v27.4s, v3.4s
-    tbz x28, #4, label_124
-    ldr q0, [x23, #0]
-    ldr q4, [x24, #0]
-    ldr q1, [x23, #0x10]
-    ldr q5, [x24, #0x10]
-    ldr q2, [x23, #0x20]
-    ldr q6, [x24, #0x20]
-    ldr q3, [x23, #0x30]
-    ldr q7, [x24, #0x30]
-    add x23, x23, #0x40
-    add x24, x24, #0x40
+    tbz x16, #4, label_124
+    ldr q0, [x12, #0]
+    ldr q4, [x13, #0]
+    ldr q1, [x12, #0x10]
+    ldr q5, [x13, #0x10]
+    ldr q2, [x12, #0x20]
+    ldr q6, [x13, #0x20]
+    ldr q3, [x12, #0x30]
+    ldr q7, [x13, #0x30]
+    add x12, x12, #0x40
+    add x13, x13, #0x40
     b label_125
 KAI_ASM_LABEL(label_124)  // Height 5: per layer parameters
-    add x2, x0, #0x9c
-    add x1, x0, #0x98
+    add x2, x0, #0xa4
+    add x1, x0, #0xa0
     ld1r { v0.4s }, [x2]
     ld1r { v4.4s }, [x1]
     mov v1.16b, v0.16b
@@ -2235,12 +2234,12 @@ KAI_ASM_LABEL(label_124)  // Height 5: per layer parameters
 KAI_ASM_LABEL(label_125)  // Height 5: parameters loaded
     sqdmulh v8.4s, v8.4s, v4.4s
     sqdmulh v9.4s, v9.4s, v5.4s
-    add x3, x0, #0x94
-    add x2, x0, #0xa4
+    add x3, x0, #0x9c
+    add x2, x0, #0xac
     sqdmulh v10.4s, v10.4s, v6.4s
     sqdmulh v11.4s, v11.4s, v7.4s
-    add x1, x0, #0xa0
-    cmp x22, #0x10
+    add x1, x0, #0xa8
+    cmp x11, #0x10
     sqdmulh v12.4s, v12.4s, v4.4s
     sqdmulh v13.4s, v13.4s, v5.4s
     sqdmulh v14.4s, v14.4s, v6.4s
@@ -2356,105 +2355,105 @@ KAI_ASM_LABEL(label_125)  // Height 5: parameters loaded
     uzp1 v20.16b, v20.16b, v21.16b
     uzp1 v24.16b, v24.16b, v25.16b
     bge label_134
-    tbz x22, #3, label_129
-    str d8, [x25], #0x8
+    tbz x11, #3, label_129
+    str d8, [x14], #0x8
     str d12, [x8], #0x8
     str d16, [x7], #0x8
     str d20, [x6], #0x8
     str d24, [x5], #0x8
-    tbz x22, #2, label_127
-    st1 { v8.s }[2], [x25], #0x4
+    tbz x11, #2, label_127
+    st1 { v8.s }[2], [x14], #0x4
     st1 { v12.s }[2], [x8], #0x4
     st1 { v16.s }[2], [x7], #0x4
     st1 { v20.s }[2], [x6], #0x4
     st1 { v24.s }[2], [x5], #0x4
-    tbz x22, #1, label_126
-    st1 { v8.h }[6], [x25], #0x2
+    tbz x11, #1, label_126
+    st1 { v8.h }[6], [x14], #0x2
     st1 { v12.h }[6], [x8], #0x2
     st1 { v16.h }[6], [x7], #0x2
     st1 { v20.h }[6], [x6], #0x2
     st1 { v24.h }[6], [x5], #0x2
-    tbz x22, #0, label_133
-    st1 { v8.b }[14], [x25]
+    tbz x11, #0, label_133
+    st1 { v8.b }[14], [x14]
     st1 { v12.b }[14], [x8]
     st1 { v16.b }[14], [x7]
     st1 { v20.b }[14], [x6]
     st1 { v24.b }[14], [x5]
     b label_133
 KAI_ASM_LABEL(label_126)  // Height 5: Partial direct writeback: partial_0_12
-    tbz x22, #0, label_133
-    st1 { v8.b }[12], [x25]
+    tbz x11, #0, label_133
+    st1 { v8.b }[12], [x14]
     st1 { v12.b }[12], [x8]
     st1 { v16.b }[12], [x7]
     st1 { v20.b }[12], [x6]
     st1 { v24.b }[12], [x5]
     b label_133
 KAI_ASM_LABEL(label_127)  // Height 5: Partial direct writeback: partial_1_8
-    tbz x22, #1, label_128
-    st1 { v8.h }[4], [x25], #0x2
+    tbz x11, #1, label_128
+    st1 { v8.h }[4], [x14], #0x2
     st1 { v12.h }[4], [x8], #0x2
     st1 { v16.h }[4], [x7], #0x2
     st1 { v20.h }[4], [x6], #0x2
     st1 { v24.h }[4], [x5], #0x2
-    tbz x22, #0, label_133
-    st1 { v8.b }[10], [x25]
+    tbz x11, #0, label_133
+    st1 { v8.b }[10], [x14]
     st1 { v12.b }[10], [x8]
     st1 { v16.b }[10], [x7]
     st1 { v20.b }[10], [x6]
     st1 { v24.b }[10], [x5]
     b label_133
 KAI_ASM_LABEL(label_128)  // Height 5: Partial direct writeback: partial_0_8
-    tbz x22, #0, label_133
-    st1 { v8.b }[8], [x25]
+    tbz x11, #0, label_133
+    st1 { v8.b }[8], [x14]
     st1 { v12.b }[8], [x8]
     st1 { v16.b }[8], [x7]
     st1 { v20.b }[8], [x6]
     st1 { v24.b }[8], [x5]
     b label_133
 KAI_ASM_LABEL(label_129)  // Height 5: Partial direct writeback: partial_2_0
-    tbz x22, #2, label_131
-    str s8, [x25], #0x4
+    tbz x11, #2, label_131
+    str s8, [x14], #0x4
     str s12, [x8], #0x4
     str s16, [x7], #0x4
     str s20, [x6], #0x4
     str s24, [x5], #0x4
-    tbz x22, #1, label_130
-    st1 { v8.h }[2], [x25], #0x2
+    tbz x11, #1, label_130
+    st1 { v8.h }[2], [x14], #0x2
     st1 { v12.h }[2], [x8], #0x2
     st1 { v16.h }[2], [x7], #0x2
     st1 { v20.h }[2], [x6], #0x2
     st1 { v24.h }[2], [x5], #0x2
-    tbz x22, #0, label_133
-    st1 { v8.b }[6], [x25]
+    tbz x11, #0, label_133
+    st1 { v8.b }[6], [x14]
     st1 { v12.b }[6], [x8]
     st1 { v16.b }[6], [x7]
     st1 { v20.b }[6], [x6]
     st1 { v24.b }[6], [x5]
     b label_133
 KAI_ASM_LABEL(label_130)  // Height 5: Partial direct writeback: partial_0_4
-    tbz x22, #0, label_133
-    st1 { v8.b }[4], [x25]
+    tbz x11, #0, label_133
+    st1 { v8.b }[4], [x14]
     st1 { v12.b }[4], [x8]
     st1 { v16.b }[4], [x7]
     st1 { v20.b }[4], [x6]
     st1 { v24.b }[4], [x5]
     b label_133
 KAI_ASM_LABEL(label_131)  // Height 5: Partial direct writeback: partial_1_0
-    tbz x22, #1, label_132
-    str h8, [x25], #0x2
+    tbz x11, #1, label_132
+    str h8, [x14], #0x2
     str h12, [x8], #0x2
     str h16, [x7], #0x2
     str h20, [x6], #0x2
     str h24, [x5], #0x2
-    tbz x22, #0, label_133
-    st1 { v8.b }[2], [x25]
+    tbz x11, #0, label_133
+    st1 { v8.b }[2], [x14]
     st1 { v12.b }[2], [x8]
     st1 { v16.b }[2], [x7]
     st1 { v20.b }[2], [x6]
     st1 { v24.b }[2], [x5]
     b label_133
 KAI_ASM_LABEL(label_132)  // Height 5: Partial direct writeback: partial_0_0
-    str b8, [x25, #0]
+    str b8, [x14, #0]
     str b12, [x8, #0]
     str b16, [x7, #0]
     str b20, [x6, #0]
@@ -2462,25 +2461,25 @@ KAI_ASM_LABEL(label_132)  // Height 5: Partial direct writeback: partial_0_0
 KAI_ASM_LABEL(label_133)  // Height 5: Partial direct writeback: Done
     b label_135
 KAI_ASM_LABEL(label_134)  // Height 5: Full writeback
-    str q8, [x25, #0]
-    add x25, x25, #0x10
+    str q8, [x14, #0]
+    add x14, x14, #0x10
     str q12, [x8, #0]
     str q16, [x7, #0]
     str q20, [x6, #0]
     str q24, [x5, #0]
 KAI_ASM_LABEL(label_135)  // Height 5: Writeback done
-    subs x22, x22, #0x10
+    subs x11, x11, #0x10
     bgt label_110
     b label_163
 KAI_ASM_LABEL(label_136)  // Height 6
     ldr x1, [x0, #0x58]
-    ldr x25, [x0, #0x50]
-    ldr x24, [x0, #0x78]
-    ldr x23, [x0, #0x88]
-    ldr x22, [x0, #0x8]
-    ldr x21, [x0, #0x30]
-    ldr x20, [x0, #0x40]
-    madd x25, x9, x1, x25
+    ldr x14, [x0, #0x50]
+    ldr x13, [x0, #0x78]
+    ldr x12, [x0, #0x88]
+    ldr x11, [x0, #0x8]
+    ldr x10, [x0, #0x30]
+    ldr x9, [x0, #0x40]
+    madd x14, x19, x1, x14
 KAI_ASM_LABEL(label_137)  // Height 6: Column loop
     movi v8.4s, #0
     movi v9.4s, #0
@@ -2507,10 +2506,10 @@ KAI_ASM_LABEL(label_137)  // Height 6: Column loop
     movi v30.4s, #0
     movi v31.4s, #0
     ldr x3, [x0, #0x28]
-    tbnz x28, #3, label_139
+    tbnz x16, #3, label_139
     ldr x8, [x0, #0x20]
     ldr x7, [x0, #0x10]
-    madd x8, x9, x3, x8
+    madd x8, x19, x3, x8
     add x6, x8, x3
     add x5, x6, x3
     add x4, x5, x3
@@ -2518,20 +2517,20 @@ KAI_ASM_LABEL(label_137)  // Height 6: Column loop
     add x1, x2, x3
     b label_141
 KAI_ASM_LABEL(label_139)  // Height 6: setup indirect input
-    mov x26, #0
+    mov x15, #0
 KAI_ASM_LABEL(label_140)  // Height 6: String loop
     ldr x1, [x0, #0x20]
     ldr x2, [x0, #0x18]
-    ldr x1, [x1, x26, LSL #0x3]
-    ldr x7, [x2, x26, LSL #0x3]
-    add x1, x1, x9, LSL #3
+    ldr x1, [x1, x15, LSL #0x3]
+    ldr x7, [x2, x15, LSL #0x3]
+    add x1, x1, x19, LSL #3
     ldr x8, [x1, #0]
     ldr x6, [x1, #0x8]
     ldr x5, [x1, #0x10]
     ldr x4, [x1, #0x18]
     ldr x2, [x1, #0x20]
     ldr x1, [x1, #0x28]
-    cbnz x26, label_141
+    cbnz x15, label_141
     add x8, x8, x3
     add x6, x6, x3
     add x5, x5, x3
@@ -2548,8 +2547,8 @@ KAI_ASM_LABEL(label_141)  // Height 6: input setup done
     ldr q3, [x4, #0]
     ldr q4, [x2, #0]
     ldr q5, [x1, #0]
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     blt label_143
 KAI_ASM_LABEL(label_142)  // Height 6: Multiply loop: Main loop head
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
@@ -2562,7 +2561,7 @@ KAI_ASM_LABEL(label_142)  // Height 6: Multiply loop: Main loop head
     add x5, x5, #0x10
     KAI_ASM_INST(0x4f84e0d8)  // sdot v24.4s, v6.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0dc)  // sdot v28.4s, v6.16b, v5.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     add x4, x4, #0x10
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
@@ -2574,7 +2573,7 @@ KAI_ASM_LABEL(label_142)  // Height 6: Multiply loop: Main loop head
     prfm pldl1keep, [x8, #0x80]
     KAI_ASM_INST(0x4f84e0f9)  // sdot v25.4s, v7.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0fd)  // sdot v29.4s, v7.16b, v5.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     prfm pldl1keep, [x6, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
@@ -2586,92 +2585,92 @@ KAI_ASM_LABEL(label_142)  // Height 6: Multiply loop: Main loop head
     prfm pldl1keep, [x1, #0x80]
     KAI_ASM_INST(0x4f84e0da)  // sdot v26.4s, v6.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0de)  // sdot v30.4s, v6.16b, v5.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f7)  // sdot v23.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0fb)  // sdot v27.4s, v7.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0ff)  // sdot v31.4s, v7.16b, v5.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d0)  // sdot v16.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d4)  // sdot v20.4s, v6.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0d8)  // sdot v24.4s, v6.16b, v4.4b[1]
     KAI_ASM_INST(0x4fa5e0dc)  // sdot v28.4s, v6.16b, v5.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f1)  // sdot v17.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f5)  // sdot v21.4s, v7.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0f9)  // sdot v25.4s, v7.16b, v4.4b[1]
     KAI_ASM_INST(0x4fa5e0fd)  // sdot v29.4s, v7.16b, v5.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d2)  // sdot v18.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d6)  // sdot v22.4s, v6.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0da)  // sdot v26.4s, v6.16b, v4.4b[1]
     KAI_ASM_INST(0x4fa5e0de)  // sdot v30.4s, v6.16b, v5.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f3)  // sdot v19.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f7)  // sdot v23.4s, v7.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0fb)  // sdot v27.4s, v7.16b, v4.4b[1]
     KAI_ASM_INST(0x4fa5e0ff)  // sdot v31.4s, v7.16b, v5.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d0)  // sdot v16.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d4)  // sdot v20.4s, v6.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8d8)  // sdot v24.4s, v6.16b, v4.4b[2]
     KAI_ASM_INST(0x4f85e8dc)  // sdot v28.4s, v6.16b, v5.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f1)  // sdot v17.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f5)  // sdot v21.4s, v7.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8f9)  // sdot v25.4s, v7.16b, v4.4b[2]
     KAI_ASM_INST(0x4f85e8fd)  // sdot v29.4s, v7.16b, v5.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d2)  // sdot v18.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d6)  // sdot v22.4s, v6.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8da)  // sdot v26.4s, v6.16b, v4.4b[2]
     KAI_ASM_INST(0x4f85e8de)  // sdot v30.4s, v6.16b, v5.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f3)  // sdot v19.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f7)  // sdot v23.4s, v7.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8fb)  // sdot v27.4s, v7.16b, v4.4b[2]
     KAI_ASM_INST(0x4f85e8ff)  // sdot v31.4s, v7.16b, v5.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d0)  // sdot v16.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d4)  // sdot v20.4s, v6.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8d8)  // sdot v24.4s, v6.16b, v4.4b[3]
     KAI_ASM_INST(0x4fa5e8dc)  // sdot v28.4s, v6.16b, v5.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8f1)  // sdot v17.4s, v7.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8f5)  // sdot v21.4s, v7.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8f9)  // sdot v25.4s, v7.16b, v4.4b[3]
     KAI_ASM_INST(0x4fa5e8fd)  // sdot v29.4s, v7.16b, v5.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d2)  // sdot v18.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d6)  // sdot v22.4s, v6.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8da)  // sdot v26.4s, v6.16b, v4.4b[3]
     KAI_ASM_INST(0x4fa5e8de)  // sdot v30.4s, v6.16b, v5.4b[3]
-    ldr q6, [x21, #0]
+    ldr q6, [x10, #0]
     KAI_ASM_INST(0x4fa0e8eb)  // sdot v11.4s, v7.16b, v0.4b[3]
     ldr q0, [x8, #0]
     KAI_ASM_INST(0x4fa1e8ef)  // sdot v15.4s, v7.16b, v1.4b[3]
@@ -2684,7 +2683,7 @@ KAI_ASM_LABEL(label_142)  // Height 6: Multiply loop: Main loop head
     ldr q4, [x2, #0]
     KAI_ASM_INST(0x4fa5e8ff)  // sdot v31.4s, v7.16b, v5.4b[3]
     ldr q5, [x1, #0]
-    ldr q7, [x21, #0x10]
+    ldr q7, [x10, #0x10]
     bge label_142
 KAI_ASM_LABEL(label_143)  // Height 6: Multiply loop: Single iteration only
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
@@ -2697,7 +2696,7 @@ KAI_ASM_LABEL(label_143)  // Height 6: Multiply loop: Single iteration only
     add x4, x4, #0x10
     KAI_ASM_INST(0x4f84e0d8)  // sdot v24.4s, v6.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0dc)  // sdot v28.4s, v6.16b, v5.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     add x2, x2, #0x10
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
@@ -2709,7 +2708,7 @@ KAI_ASM_LABEL(label_143)  // Height 6: Multiply loop: Single iteration only
     prfm pldl1keep, [x5, #0x80]
     KAI_ASM_INST(0x4f84e0f9)  // sdot v25.4s, v7.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0fd)  // sdot v29.4s, v7.16b, v5.4b[0]
-    ldr q7, [x21, #0x30]
+    ldr q7, [x10, #0x30]
     prfm pldl1keep, [x4, #0x80]
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
@@ -2720,85 +2719,85 @@ KAI_ASM_LABEL(label_143)  // Height 6: Multiply loop: Single iteration only
     prfm pldl1keep, [x1, #0x80]
     KAI_ASM_INST(0x4f84e0da)  // sdot v26.4s, v6.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0de)  // sdot v30.4s, v6.16b, v5.4b[0]
-    ldr q6, [x21, #0x40]
+    ldr q6, [x10, #0x40]
     KAI_ASM_INST(0x4f80e0eb)  // sdot v11.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ef)  // sdot v15.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f3)  // sdot v19.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f7)  // sdot v23.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0fb)  // sdot v27.4s, v7.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0ff)  // sdot v31.4s, v7.16b, v5.4b[0]
-    ldr q7, [x21, #0x50]
+    ldr q7, [x10, #0x50]
     KAI_ASM_INST(0x4fa0e0c8)  // sdot v8.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0cc)  // sdot v12.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d0)  // sdot v16.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d4)  // sdot v20.4s, v6.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0d8)  // sdot v24.4s, v6.16b, v4.4b[1]
     KAI_ASM_INST(0x4fa5e0dc)  // sdot v28.4s, v6.16b, v5.4b[1]
-    ldr q6, [x21, #0x60]
+    ldr q6, [x10, #0x60]
     KAI_ASM_INST(0x4fa0e0e9)  // sdot v9.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ed)  // sdot v13.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f1)  // sdot v17.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f5)  // sdot v21.4s, v7.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0f9)  // sdot v25.4s, v7.16b, v4.4b[1]
     KAI_ASM_INST(0x4fa5e0fd)  // sdot v29.4s, v7.16b, v5.4b[1]
-    ldr q7, [x21, #0x70]
+    ldr q7, [x10, #0x70]
     KAI_ASM_INST(0x4fa0e0ca)  // sdot v10.4s, v6.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ce)  // sdot v14.4s, v6.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0d2)  // sdot v18.4s, v6.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0d6)  // sdot v22.4s, v6.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0da)  // sdot v26.4s, v6.16b, v4.4b[1]
     KAI_ASM_INST(0x4fa5e0de)  // sdot v30.4s, v6.16b, v5.4b[1]
-    ldr q6, [x21, #0x80]
+    ldr q6, [x10, #0x80]
     KAI_ASM_INST(0x4fa0e0eb)  // sdot v11.4s, v7.16b, v0.4b[1]
     KAI_ASM_INST(0x4fa1e0ef)  // sdot v15.4s, v7.16b, v1.4b[1]
     KAI_ASM_INST(0x4fa2e0f3)  // sdot v19.4s, v7.16b, v2.4b[1]
     KAI_ASM_INST(0x4fa3e0f7)  // sdot v23.4s, v7.16b, v3.4b[1]
     KAI_ASM_INST(0x4fa4e0fb)  // sdot v27.4s, v7.16b, v4.4b[1]
     KAI_ASM_INST(0x4fa5e0ff)  // sdot v31.4s, v7.16b, v5.4b[1]
-    ldr q7, [x21, #0x90]
+    ldr q7, [x10, #0x90]
     KAI_ASM_INST(0x4f80e8c8)  // sdot v8.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8cc)  // sdot v12.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d0)  // sdot v16.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d4)  // sdot v20.4s, v6.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8d8)  // sdot v24.4s, v6.16b, v4.4b[2]
     KAI_ASM_INST(0x4f85e8dc)  // sdot v28.4s, v6.16b, v5.4b[2]
-    ldr q6, [x21, #0xa0]
+    ldr q6, [x10, #0xa0]
     KAI_ASM_INST(0x4f80e8e9)  // sdot v9.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ed)  // sdot v13.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f1)  // sdot v17.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f5)  // sdot v21.4s, v7.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8f9)  // sdot v25.4s, v7.16b, v4.4b[2]
     KAI_ASM_INST(0x4f85e8fd)  // sdot v29.4s, v7.16b, v5.4b[2]
-    ldr q7, [x21, #0xb0]
+    ldr q7, [x10, #0xb0]
     KAI_ASM_INST(0x4f80e8ca)  // sdot v10.4s, v6.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ce)  // sdot v14.4s, v6.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8d2)  // sdot v18.4s, v6.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8d6)  // sdot v22.4s, v6.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8da)  // sdot v26.4s, v6.16b, v4.4b[2]
     KAI_ASM_INST(0x4f85e8de)  // sdot v30.4s, v6.16b, v5.4b[2]
-    ldr q6, [x21, #0xc0]
+    ldr q6, [x10, #0xc0]
     KAI_ASM_INST(0x4f80e8eb)  // sdot v11.4s, v7.16b, v0.4b[2]
     KAI_ASM_INST(0x4f81e8ef)  // sdot v15.4s, v7.16b, v1.4b[2]
     KAI_ASM_INST(0x4f82e8f3)  // sdot v19.4s, v7.16b, v2.4b[2]
     KAI_ASM_INST(0x4f83e8f7)  // sdot v23.4s, v7.16b, v3.4b[2]
     KAI_ASM_INST(0x4f84e8fb)  // sdot v27.4s, v7.16b, v4.4b[2]
     KAI_ASM_INST(0x4f85e8ff)  // sdot v31.4s, v7.16b, v5.4b[2]
-    ldr q7, [x21, #0xd0]
+    ldr q7, [x10, #0xd0]
     KAI_ASM_INST(0x4fa0e8c8)  // sdot v8.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8cc)  // sdot v12.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d0)  // sdot v16.4s, v6.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8d4)  // sdot v20.4s, v6.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8d8)  // sdot v24.4s, v6.16b, v4.4b[3]
     KAI_ASM_INST(0x4fa5e8dc)  // sdot v28.4s, v6.16b, v5.4b[3]
-    ldr q6, [x21, #0xe0]
+    ldr q6, [x10, #0xe0]
     KAI_ASM_INST(0x4fa0e8e9)  // sdot v9.4s, v7.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ed)  // sdot v13.4s, v7.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8f1)  // sdot v17.4s, v7.16b, v2.4b[3]
     KAI_ASM_INST(0x4fa3e8f5)  // sdot v21.4s, v7.16b, v3.4b[3]
     KAI_ASM_INST(0x4fa4e8f9)  // sdot v25.4s, v7.16b, v4.4b[3]
     KAI_ASM_INST(0x4fa5e8fd)  // sdot v29.4s, v7.16b, v5.4b[3]
-    ldr q7, [x21, #0xf0]
-    add x21, x21, #0x100
+    ldr q7, [x10, #0xf0]
+    add x10, x10, #0x100
     KAI_ASM_INST(0x4fa0e8ca)  // sdot v10.4s, v6.16b, v0.4b[3]
     KAI_ASM_INST(0x4fa1e8ce)  // sdot v14.4s, v6.16b, v1.4b[3]
     KAI_ASM_INST(0x4fa2e8d2)  // sdot v18.4s, v6.16b, v2.4b[3]
@@ -2824,23 +2823,23 @@ KAI_ASM_LABEL(label_145)  // Height 6: Multiply loop: Odd block loop
     cmp x7, #0x4
     ldr s4, [x2], #0x4
     ldr s5, [x1], #0x4
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d4)  // sdot v20.4s, v6.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0d8)  // sdot v24.4s, v6.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0dc)  // sdot v28.4s, v6.16b, v5.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0f9)  // sdot v25.4s, v7.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0fd)  // sdot v29.4s, v7.16b, v5.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
@@ -2879,23 +2878,23 @@ KAI_ASM_LABEL(label_147)  // Height 6: Multiply loop: Ragged operand read: parti
     ldr b4, [x2, #0]
     ldr b5, [x1, #0]
 KAI_ASM_LABEL(label_148)  // Height 6: Multiply loop: Ragged operand read: Done
-    ldr q6, [x21, #0]
-    ldr q7, [x21, #0x10]
+    ldr q6, [x10, #0]
+    ldr q7, [x10, #0x10]
     KAI_ASM_INST(0x4f80e0c8)  // sdot v8.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0cc)  // sdot v12.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d0)  // sdot v16.4s, v6.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0d4)  // sdot v20.4s, v6.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0d8)  // sdot v24.4s, v6.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0dc)  // sdot v28.4s, v6.16b, v5.4b[0]
-    ldr q6, [x21, #0x20]
+    ldr q6, [x10, #0x20]
     KAI_ASM_INST(0x4f80e0e9)  // sdot v9.4s, v7.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ed)  // sdot v13.4s, v7.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0f1)  // sdot v17.4s, v7.16b, v2.4b[0]
     KAI_ASM_INST(0x4f83e0f5)  // sdot v21.4s, v7.16b, v3.4b[0]
     KAI_ASM_INST(0x4f84e0f9)  // sdot v25.4s, v7.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0fd)  // sdot v29.4s, v7.16b, v5.4b[0]
-    ldr q7, [x21, #0x30]
-    add x21, x21, #0x40
+    ldr q7, [x10, #0x30]
+    add x10, x10, #0x40
     KAI_ASM_INST(0x4f80e0ca)  // sdot v10.4s, v6.16b, v0.4b[0]
     KAI_ASM_INST(0x4f81e0ce)  // sdot v14.4s, v6.16b, v1.4b[0]
     KAI_ASM_INST(0x4f82e0d2)  // sdot v18.4s, v6.16b, v2.4b[0]
@@ -2909,26 +2908,26 @@ KAI_ASM_LABEL(label_148)  // Height 6: Multiply loop: Ragged operand read: Done
     KAI_ASM_INST(0x4f84e0fb)  // sdot v27.4s, v7.16b, v4.4b[0]
     KAI_ASM_INST(0x4f85e0ff)  // sdot v31.4s, v7.16b, v5.4b[0]
 KAI_ASM_LABEL(label_149)  // Height 6: Multiply loop: No odd multiplies
-    tbz x28, #3, label_150
+    tbz x16, #3, label_150
     ldr x1, [x0, #0x10]
-    add x26, x26, #0x1
-    cmp x26, x1
+    add x15, x15, #0x1
+    cmp x15, x1
     bne label_140
 KAI_ASM_LABEL(label_150)  // Height 6: no string loop
-    ldr q0, [x20, #0]
-    ldr q1, [x20, #0x10]
-    ldr q2, [x20, #0x20]
-    ldr q3, [x20, #0x30]
-    add x20, x20, #0x40
+    ldr q0, [x9, #0]
+    ldr q1, [x9, #0x10]
+    ldr q2, [x9, #0x20]
+    ldr q3, [x9, #0x30]
+    add x9, x9, #0x40
     ldr x1, [x0, #0x58]
-    prfm pstl1keep, [x25, #0]
+    prfm pstl1keep, [x14, #0]
     add v8.4s, v8.4s, v0.4s
     add v9.4s, v9.4s, v1.4s
     add v12.4s, v12.4s, v0.4s
     add v13.4s, v13.4s, v1.4s
     add v10.4s, v10.4s, v2.4s
     add v11.4s, v11.4s, v3.4s
-    add x8, x25, x1
+    add x8, x14, x1
     add x7, x8, x1
     add x6, x7, x1
     prfm pstl1keep, [x8, #0]
@@ -2956,21 +2955,21 @@ KAI_ASM_LABEL(label_150)  // Height 6: no string loop
     add v29.4s, v29.4s, v1.4s
     add v30.4s, v30.4s, v2.4s
     add v31.4s, v31.4s, v3.4s
-    tbz x28, #4, label_151
-    ldr q0, [x23, #0]
-    ldr q4, [x24, #0]
-    ldr q1, [x23, #0x10]
-    ldr q5, [x24, #0x10]
-    ldr q2, [x23, #0x20]
-    ldr q6, [x24, #0x20]
-    ldr q3, [x23, #0x30]
-    ldr q7, [x24, #0x30]
-    add x23, x23, #0x40
-    add x24, x24, #0x40
+    tbz x16, #4, label_151
+    ldr q0, [x12, #0]
+    ldr q4, [x13, #0]
+    ldr q1, [x12, #0x10]
+    ldr q5, [x13, #0x10]
+    ldr q2, [x12, #0x20]
+    ldr q6, [x13, #0x20]
+    ldr q3, [x12, #0x30]
+    ldr q7, [x13, #0x30]
+    add x12, x12, #0x40
+    add x13, x13, #0x40
     b label_152
 KAI_ASM_LABEL(label_151)  // Height 6: per layer parameters
-    add x2, x0, #0x9c
-    add x1, x0, #0x98
+    add x2, x0, #0xa4
+    add x1, x0, #0xa0
     ld1r { v0.4s }, [x2]
     ld1r { v4.4s }, [x1]
     mov v1.16b, v0.16b
@@ -2982,12 +2981,12 @@ KAI_ASM_LABEL(label_151)  // Height 6: per layer parameters
 KAI_ASM_LABEL(label_152)  // Height 6: parameters loaded
     sqdmulh v8.4s, v8.4s, v4.4s
     sqdmulh v9.4s, v9.4s, v5.4s
-    add x3, x0, #0x94
-    add x2, x0, #0xa4
+    add x3, x0, #0x9c
+    add x2, x0, #0xac
     sqdmulh v10.4s, v10.4s, v6.4s
     sqdmulh v11.4s, v11.4s, v7.4s
-    add x1, x0, #0xa0
-    cmp x22, #0x10
+    add x1, x0, #0xa8
+    cmp x11, #0x10
     sqdmulh v12.4s, v12.4s, v4.4s
     sqdmulh v13.4s, v13.4s, v5.4s
     sqdmulh v14.4s, v14.4s, v6.4s
@@ -3126,29 +3125,29 @@ KAI_ASM_LABEL(label_152)  // Height 6: parameters loaded
     uzp1 v24.16b, v24.16b, v25.16b
     uzp1 v28.16b, v28.16b, v29.16b
     bge label_161
-    tbz x22, #3, label_156
-    str d8, [x25], #0x8
+    tbz x11, #3, label_156
+    str d8, [x14], #0x8
     str d12, [x8], #0x8
     str d16, [x7], #0x8
     str d20, [x6], #0x8
     str d24, [x5], #0x8
     str d28, [x4], #0x8
-    tbz x22, #2, label_154
-    st1 { v8.s }[2], [x25], #0x4
+    tbz x11, #2, label_154
+    st1 { v8.s }[2], [x14], #0x4
     st1 { v12.s }[2], [x8], #0x4
     st1 { v16.s }[2], [x7], #0x4
     st1 { v20.s }[2], [x6], #0x4
     st1 { v24.s }[2], [x5], #0x4
     st1 { v28.s }[2], [x4], #0x4
-    tbz x22, #1, label_153
-    st1 { v8.h }[6], [x25], #0x2
+    tbz x11, #1, label_153
+    st1 { v8.h }[6], [x14], #0x2
     st1 { v12.h }[6], [x8], #0x2
     st1 { v16.h }[6], [x7], #0x2
     st1 { v20.h }[6], [x6], #0x2
     st1 { v24.h }[6], [x5], #0x2
     st1 { v28.h }[6], [x4], #0x2
-    tbz x22, #0, label_160
-    st1 { v8.b }[14], [x25]
+    tbz x11, #0, label_160
+    st1 { v8.b }[14], [x14]
     st1 { v12.b }[14], [x8]
     st1 { v16.b }[14], [x7]
     st1 { v20.b }[14], [x6]
@@ -3156,8 +3155,8 @@ KAI_ASM_LABEL(label_152)  // Height 6: parameters loaded
     st1 { v28.b }[14], [x4]
     b label_160
 KAI_ASM_LABEL(label_153)  // Height 6: Partial direct writeback: partial_0_12
-    tbz x22, #0, label_160
-    st1 { v8.b }[12], [x25]
+    tbz x11, #0, label_160
+    st1 { v8.b }[12], [x14]
     st1 { v12.b }[12], [x8]
     st1 { v16.b }[12], [x7]
     st1 { v20.b }[12], [x6]
@@ -3165,15 +3164,15 @@ KAI_ASM_LABEL(label_153)  // Height 6: Partial direct writeback: partial_0_12
     st1 { v28.b }[12], [x4]
     b label_160
 KAI_ASM_LABEL(label_154)  // Height 6: Partial direct writeback: partial_1_8
-    tbz x22, #1, label_155
-    st1 { v8.h }[4], [x25], #0x2
+    tbz x11, #1, label_155
+    st1 { v8.h }[4], [x14], #0x2
     st1 { v12.h }[4], [x8], #0x2
     st1 { v16.h }[4], [x7], #0x2
     st1 { v20.h }[4], [x6], #0x2
     st1 { v24.h }[4], [x5], #0x2
     st1 { v28.h }[4], [x4], #0x2
-    tbz x22, #0, label_160
-    st1 { v8.b }[10], [x25]
+    tbz x11, #0, label_160
+    st1 { v8.b }[10], [x14]
     st1 { v12.b }[10], [x8]
     st1 { v16.b }[10], [x7]
     st1 { v20.b }[10], [x6]
@@ -3181,8 +3180,8 @@ KAI_ASM_LABEL(label_154)  // Height 6: Partial direct writeback: partial_1_8
     st1 { v28.b }[10], [x4]
     b label_160
 KAI_ASM_LABEL(label_155)  // Height 6: Partial direct writeback: partial_0_8
-    tbz x22, #0, label_160
-    st1 { v8.b }[8], [x25]
+    tbz x11, #0, label_160
+    st1 { v8.b }[8], [x14]
     st1 { v12.b }[8], [x8]
     st1 { v16.b }[8], [x7]
     st1 { v20.b }[8], [x6]
@@ -3190,22 +3189,22 @@ KAI_ASM_LABEL(label_155)  // Height 6: Partial direct writeback: partial_0_8
     st1 { v28.b }[8], [x4]
     b label_160
 KAI_ASM_LABEL(label_156)  // Height 6: Partial direct writeback: partial_2_0
-    tbz x22, #2, label_158
-    str s8, [x25], #0x4
+    tbz x11, #2, label_158
+    str s8, [x14], #0x4
     str s12, [x8], #0x4
     str s16, [x7], #0x4
     str s20, [x6], #0x4
     str s24, [x5], #0x4
     str s28, [x4], #0x4
-    tbz x22, #1, label_157
-    st1 { v8.h }[2], [x25], #0x2
+    tbz x11, #1, label_157
+    st1 { v8.h }[2], [x14], #0x2
     st1 { v12.h }[2], [x8], #0x2
     st1 { v16.h }[2], [x7], #0x2
     st1 { v20.h }[2], [x6], #0x2
     st1 { v24.h }[2], [x5], #0x2
     st1 { v28.h }[2], [x4], #0x2
-    tbz x22, #0, label_160
-    st1 { v8.b }[6], [x25]
+    tbz x11, #0, label_160
+    st1 { v8.b }[6], [x14]
     st1 { v12.b }[6], [x8]
     st1 { v16.b }[6], [x7]
     st1 { v20.b }[6], [x6]
@@ -3213,8 +3212,8 @@ KAI_ASM_LABEL(label_156)  // Height 6: Partial direct writeback: partial_2_0
     st1 { v28.b }[6], [x4]
     b label_160
 KAI_ASM_LABEL(label_157)  // Height 6: Partial direct writeback: partial_0_4
-    tbz x22, #0, label_160
-    st1 { v8.b }[4], [x25]
+    tbz x11, #0, label_160
+    st1 { v8.b }[4], [x14]
     st1 { v12.b }[4], [x8]
     st1 { v16.b }[4], [x7]
     st1 { v20.b }[4], [x6]
@@ -3222,15 +3221,15 @@ KAI_ASM_LABEL(label_157)  // Height 6: Partial direct writeback: partial_0_4
     st1 { v28.b }[4], [x4]
     b label_160
 KAI_ASM_LABEL(label_158)  // Height 6: Partial direct writeback: partial_1_0
-    tbz x22, #1, label_159
-    str h8, [x25], #0x2
+    tbz x11, #1, label_159
+    str h8, [x14], #0x2
     str h12, [x8], #0x2
     str h16, [x7], #0x2
     str h20, [x6], #0x2
     str h24, [x5], #0x2
     str h28, [x4], #0x2
-    tbz x22, #0, label_160
-    st1 { v8.b }[2], [x25]
+    tbz x11, #0, label_160
+    st1 { v8.b }[2], [x14]
     st1 { v12.b }[2], [x8]
     st1 { v16.b }[2], [x7]
     st1 { v20.b }[2], [x6]
@@ -3238,7 +3237,7 @@ KAI_ASM_LABEL(label_158)  // Height 6: Partial direct writeback: partial_1_0
     st1 { v28.b }[2], [x4]
     b label_160
 KAI_ASM_LABEL(label_159)  // Height 6: Partial direct writeback: partial_0_0
-    str b8, [x25, #0]
+    str b8, [x14, #0]
     str b12, [x8, #0]
     str b16, [x7, #0]
     str b20, [x6, #0]
@@ -3247,29 +3246,25 @@ KAI_ASM_LABEL(label_159)  // Height 6: Partial direct writeback: partial_0_0
 KAI_ASM_LABEL(label_160)  // Height 6: Partial direct writeback: Done
     b label_162
 KAI_ASM_LABEL(label_161)  // Height 6: Full writeback
-    str q8, [x25, #0]
-    add x25, x25, #0x10
+    str q8, [x14, #0]
+    add x14, x14, #0x10
     str q12, [x8, #0]
     str q16, [x7, #0]
     str q20, [x6, #0]
     str q24, [x5, #0]
     str q28, [x4, #0]
 KAI_ASM_LABEL(label_162)  // Height 6: Writeback done
-    subs x22, x22, #0x10
+    subs x11, x11, #0x10
     bgt label_137
-    add x9, x9, #0x6
-    cmp x9, x27
+    add x19, x19, #0x6
+    cmp x19, x17
     blt label_1
 KAI_ASM_LABEL(label_163)  // Exit
-    ldp x22, x23, [sp, 16]
-    ldp x24, x25, [sp, 32]
-    ldp x26, x27, [sp, 48]
-    ldr x28, [sp, 64]
-    ldp d8, d9, [sp, 72]
-    ldp d10, d11, [sp, 88]
-    ldp d12, d13, [sp, 104]
-    ldp d14, d15, [sp, 120]
-    ldp x20, x21, [sp], 144
+    ldp d8, d9, [sp, 8]
+    ldp d10, d11, [sp, 24]
+    ldp d12, d13, [sp, 40]
+    ldp d14, d15, [sp, 56]
+    ldr x19, [sp], 80
     ret
     KAI_ASM_FUNCTION_END(kai_ops_a64_hybrid_s8qs_dot_6x16)
 

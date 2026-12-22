@@ -13,7 +13,7 @@
 #include "kai/ops/gemm/kai_ops.hpp"
 #include "gemm_lib.hpp"
 
-#define MAGIC 0x123456789abc0002
+#define MAGIC 0x123456789abc0003
 
 struct problem_dump {
     int64_t magic;
@@ -36,7 +36,8 @@ struct problem_dump {
     int64_t multis;
     Activation act;
     bool use_bias;
-    bool accumulate;
+    float alpha;
+    float beta;
 };
 
 FILE *write_dump(const GemmProblem *p, const char *filename) {
@@ -69,7 +70,8 @@ FILE *write_dump(const GemmProblem *p, const char *filename) {
     pd.multis = p->multis;
     pd.act = p->act;
     pd.use_bias = p->use_bias;
-    pd.accumulate = p->accumulate;
+    pd.alpha = p->alpha;
+    pd.beta = p->beta;
 
     fwrite(&pd, sizeof(problem_dump), 1, fp);
 
@@ -86,7 +88,10 @@ FILE *read_dump(GemmProblem *p, const char *filename) {
 
     problem_dump pd;
 
-    fread(&pd, sizeof(problem_dump), 1, fp);
+    if (fread(&pd, sizeof(problem_dump), 1, fp) != 1) {
+        printf("Incomplete GEMM dump header.\n");
+        exit(1);
+    }
 
     if (pd.magic != MAGIC) {
         printf("Bad dump magic: %" PRIx64 " (not %" PRIx64 ").\n", static_cast<uint64_t>(pd.magic), static_cast<uint64_t>(MAGIC));
@@ -113,10 +118,11 @@ FILE *read_dump(GemmProblem *p, const char *filename) {
     p->multis = pd.multis;
     p->act = pd.act;
     p->use_bias = pd.use_bias;
-    p->accumulate = pd.accumulate;
+    p->alpha = pd.alpha;
+    p->beta = pd.beta;
 
 #ifndef SILENT
-    const char *output_mode = p->accumulate ? "accumulate" : (p->use_bias ? "bias" : "no bias/accumulate");
+    const char *output_mode = p->use_bias ? "bias" : (p->beta != 0.0f ? "accumulate" : "no bias/accumulate");
 
     printf ("===============================================================================\n");
     printf ("Configuration loaded from dump:\n");

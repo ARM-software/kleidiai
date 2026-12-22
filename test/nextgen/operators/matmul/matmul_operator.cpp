@@ -667,7 +667,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1x4_qsi8cxp32x4_1x32_sve_
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp1x4_qsi8cxp32x4_1x32_sve_dot";
 
-    op.is_cpu_supported = cpu_has_sve_vl256;
+    op.is_cpu_supported = cpu_has_sve_vl<256>;
     op.is_shape_suitable = all_true<                                //
         is_shape_suitable_lhs_qai8dxp1x4_qsi8cxp32x4_1x32_sve_dot,  //
         is_shape_suitable_rhs_pack_nxk_qsi8cxp_qsi8cx_neon<32>>;
@@ -696,7 +696,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1x4_qsi8cxp8x4_1x8_sve_do
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot";
 
-    op.is_cpu_supported = cpu_has_sve_vl256;
+    op.is_cpu_supported = cpu_has_sve_vl<256>;
     op.is_shape_suitable = all_true<                              //
         is_shape_suitable_lhs_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot,  //
         is_shape_suitable_rhs_pack_nxk_qsi8cxp_qsi8cx_neon<8>>;
@@ -725,7 +725,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp1x8_qsi8cxp8x8_1x8_sve_do
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot";
 
-    op.is_cpu_supported = cpu_has_sve_vl256;
+    op.is_cpu_supported = cpu_has_sve_vl<256>;
     op.is_shape_suitable = all_true<                              //
         is_shape_suitable_lhs_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot,  //
         is_shape_suitable_rhs_pack_nxk_qsi8cxp_qsi8cx_neon<8>>;
@@ -842,7 +842,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qsi8d32p1x8sf16_qau4c32p8x8s16s0
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qsi8d32p1x8sf16_qau4c32p8x8s16s0sf16_1x8_sve_dot";
 
-    op.is_cpu_supported = cpu_has_sve_vl256;
+    op.is_cpu_supported = cpu_has_sve_vl<256>;
     op.is_shape_suitable = all_true<   //
         is_shape_suitable_lhs_vector,  //
         is_shape_suitable_lhs_qsi8d32p1x4sf16_f32_neon,
@@ -1602,7 +1602,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4c32p8x8s16s
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4c32p8x8s16s0sbf16bf32_8vsx8_sve_i8mm";
 
-    op.is_cpu_supported = cpu_check<cpu_has_sve_vl256, cpu_has_svei8mm>;
+    op.is_cpu_supported = cpu_check<cpu_has_sve_vl<256>, cpu_has_svei8mm>;
     op.is_shape_suitable = all_true<  //
         is_shape_suitable_lhs_qai8dxp2vsx8sf32_qsi4c32p8x8s16s0sbf16bf32_8vsx8_sve_i8mm,
         is_shape_suitable_rhs_qai8dxp2vsx8sf32_qsi4c32p8x8s16s0sbf16bf32_8vsx8_sve_i8mm>;
@@ -1629,7 +1629,7 @@ MatMulOperator create_operator_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0
     MatMulOperator op{};
     op.name = "matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm";
 
-    op.is_cpu_supported = cpu_check<cpu_has_sve_vl256, cpu_has_svei8mm>;
+    op.is_cpu_supported = cpu_check<cpu_has_sve_vl<256>, cpu_has_svei8mm>;
     op.is_shape_suitable = all_true<                 //
         is_shape_suitable_lhs_qai8dxp2vsx8sf32_f32,  //
         is_shape_suitable_rhs_nxk_qsi4cxp8x8s16s0sf32bf32_qsu4cx>;
@@ -1656,7 +1656,7 @@ MatMulOperator create_operator_matmul_clamp_bf16_qai8dxp2vsx8sf32_qsi4cxp8x8s16s
     MatMulOperator op{};
     op.name = "matmul_clamp_bf16_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm";
 
-    op.is_cpu_supported = cpu_check<cpu_has_sve_vl256, cpu_has_svei8mm, cpu_has_svebf16>;
+    op.is_cpu_supported = cpu_check<cpu_has_sve_vl<256>, cpu_has_svei8mm, cpu_has_svebf16>;
     op.is_shape_suitable = all_true<                 //
         is_shape_suitable_lhs_qai8dxp2vsx8sf32_f32,  //
         is_shape_suitable_rhs_nxk_qsi4cxp8x8s16s0sf32bf32_qsu4cx>;

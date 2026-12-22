@@ -17,8 +17,6 @@
 #include "kai/ukernels/matmul/kai_matmul.h"
 #include "kai/ukernels/matmul/kai_matmul_types.h"
 
-#define KAI_LUT_NENTRIES 4
-
 enum {
     LHS_VALUE_BYTES = sizeof(int8_t),
     LHS_SCALE_BYTES = sizeof(float),
@@ -35,7 +33,7 @@ enum {
     NR = 4,
     KR = 8,
     K_MULTIPLE = 32,
-
+    KAI_LUT_NENTRIES = 4,
     SUPPORTED_FLAGS = KAI_MATMUL_UKER_FLAGS_ARGS_CLAMP,
 };
 
@@ -156,15 +154,14 @@ static size_t get_dst_offset(
 static size_t get_dst_size(
     const struct kai_matmul_uker_config* config, const struct kai_matmul_uker_dst_dim_args* shape,
     const struct kai_matmul_uker_dst_stride_args* stride) {
-    KAI_UNUSED(config);
     KAI_ASSUME(shape != NULL);
     KAI_ASSUME(stride != NULL);
+    KAI_ASSUME(stride->m >= get_dst_stride(config, shape).m);
 
     return shape->m * stride->m;
 }
 
 static void run(const struct kai_matmul_uker_config* config, const struct kai_matmul_uker_args* args) {
-    KAI_UNUSED(config);
     KAI_ASSUME(args != NULL);
     KAI_ASSUME_MSG((args->flags & ~((uint64_t)SUPPORTED_FLAGS)) == 0, "Only supported flags are accepted!");
     KAI_ASSUME(args->shape.m == 1);
@@ -174,6 +171,8 @@ static void run(const struct kai_matmul_uker_config* config, const struct kai_ma
     KAI_ASSUME(args->operand.lhs.ptr != NULL);
     KAI_ASSUME(args->operand.rhs.ptr != NULL);
     KAI_ASSUME(args->operand.dst.ptr != NULL);
+    const struct kai_matmul_uker_dst_dim_args dst_shape = {args->shape.m, args->shape.n};
+    KAI_ASSUME(args->operand.dst.stride.m >= get_dst_stride(config, &dst_shape).m);
     const bool enable_clamp = (args->flags & KAI_MATMUL_UKER_FLAGS_ARGS_CLAMP) != 0;
     KAI_ASSUME(!enable_clamp || args->activation.clamp.min_ptr != NULL);
     KAI_ASSUME(!enable_clamp || args->activation.clamp.max_ptr != NULL);

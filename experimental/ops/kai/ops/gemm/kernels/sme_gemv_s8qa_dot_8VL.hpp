@@ -33,11 +33,6 @@ public:
         return 4;
     }
 
-    static constexpr bool supports_accumulate()
-    {
-        return false;
-    }
-
     static constexpr bool supports_bias()
     {
         return false;

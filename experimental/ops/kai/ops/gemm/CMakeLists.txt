@@ -145,6 +145,8 @@ set(KLEIDIAI_OPS_GEMM_SOURCES_ASM
     ${CMAKE_CURRENT_LIST_DIR}/kernels/a64_interleaved_fp32_mla_8x12_a55.S
     ${CMAKE_CURRENT_LIST_DIR}/kernels/a64_interleaved_fp32_mla_8x12_x1.S
     ${CMAKE_CURRENT_LIST_DIR}/kernels/a64_interleaved_nomerge_fp32_mla_8x12.S
+    ${CMAKE_CURRENT_LIST_DIR}/kernels/a64_interleaved_nomerge_fp32_mla_8x12_a55.S
+    ${CMAKE_CURRENT_LIST_DIR}/kernels/a64_interleaved_nomerge_fp32_mla_8x12_x1.S
     ${CMAKE_CURRENT_LIST_DIR}/kernels/a64_interleaved_s16s32_mla_8x12.S
     ${CMAKE_CURRENT_LIST_DIR}/kernels/a64_interleaved_s8s32_dot_8x12.S
     ${CMAKE_CURRENT_LIST_DIR}/kernels/a64_interleaved_s8s32_dot_8x12_a55.S

@@ -1097,7 +1097,7 @@ const auto& get_matmul_benchmarks() {
             "kai_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4c32p8x8s16s0sbf16bf32_8vsx8_sve_i8mm",
             kai_benchmark_matmul<MatMulUkernelApiInterface>,
             kai_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4c32p8x8s16s0sbf16bf32_8vsx8_sve_i8mm_interface, DataType::FP32,
-            MatMulOp::GEMM, test::cpu_check<test::cpu_has_sve_vl256, test::cpu_has_svei8mm>),
+            MatMulOp::GEMM, test::cpu_check<test::cpu_has_sve_vl<256>, test::cpu_has_svei8mm>),
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qai8dxp1x4_qsi4c32p4x4_1x4_neon_dotprod",
             kai_benchmark_matmul<MatMulBlockwiseDynamicQuantInterface>,
@@ -1179,7 +1179,7 @@ const auto& get_matmul_benchmarks() {
             "kai_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm",
             kai_benchmark_matmul<MatMulUkernelApiInterface>,
             kai_matmul_clamp_f32_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm_interface, DataType::FP32,
-            MatMulOp::GEMM, test::cpu_check<test::cpu_has_sve_vl256, test::cpu_has_svei8mm>),
+            MatMulOp::GEMM, test::cpu_check<test::cpu_has_sve_vl<256>, test::cpu_has_svei8mm>),
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qai8dxp1vlx8_qsi4cxp4vlx8_1vlx4vl_sme2_mopa",
             kai_benchmark_matmul<MatMulFloatInterface>,
@@ -1252,7 +1252,7 @@ const auto& get_matmul_benchmarks() {
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qai8dxp1x4_qsi8cxp32x4_1x32_sve_dot", kai_benchmark_matmul<MatMulUkernelApiInterface>,
             kai_matmul_clamp_f32_qai8dxp1x4_qsi8cxp32x4_1x32_sve_dot_interface, DataType::FP32, MatMulOp::GEMV,
-            test::cpu_has_sve_vl256),
+            test::cpu_has_sve_vl<256>),
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qai8dxp1x4_qsi8cxp4x4_1x4_neon_dotprod", kai_benchmark_matmul<MatMulFloatInterface>,
             kai_matmul_clamp_f32_qai8dxp1x4_qsi8cxp4x4_1x4_neon_dotprod_interface, DataType::FP32, MatMulOp::GEMV,
@@ -1260,7 +1260,7 @@ const auto& get_matmul_benchmarks() {
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot", kai_benchmark_matmul<MatMulUkernelApiInterface>,
             kai_matmul_clamp_f32_qai8dxp1x4_qsi8cxp8x4_1x8_sve_dot_interface, DataType::FP32, MatMulOp::GEMV,
-            test::cpu_has_sve_vl256),
+            test::cpu_has_sve_vl<256>),
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qai8dxp1x8_qsi8cxp4x8_1x4_neon_dotprod", kai_benchmark_matmul<MatMulFloatInterface>,
             kai_matmul_clamp_f32_qai8dxp1x8_qsi8cxp4x8_1x4_neon_dotprod_interface, DataType::FP32, MatMulOp::GEMV,
@@ -1268,7 +1268,7 @@ const auto& get_matmul_benchmarks() {
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot", kai_benchmark_matmul<MatMulUkernelApiInterface>,
             kai_matmul_clamp_f32_qai8dxp1x8_qsi8cxp8x8_1x8_sve_dot_interface, DataType::FP32, MatMulOp::GEMV,
-            test::cpu_has_sve_vl256),
+            test::cpu_has_sve_vl<256>),
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qai8dxp4x4_qsi8cxp4x4_16x4_neon_dotprod", kai_benchmark_matmul<MatMulFloatInterface>,
             kai_matmul_clamp_f32_qai8dxp4x4_qsi8cxp4x4_16x4_neon_dotprod_interface, DataType::FP32, MatMulOp::GEMM,
@@ -1347,17 +1347,17 @@ const auto& get_matmul_benchmarks() {
             "kai_matmul_clamp_f32_qsi8d32p1x4_qsi4c32p8x4_1x8_sve_dotprod",
             kai_benchmark_matmul<MatMulBlockwiseDynamicQuantInterface>,
             kai_matmul_clamp_f32_qsi8d32p1x4_qsi4c32p8x4_1x8_sve_dotprod_interface, DataType::FP32, MatMulOp::GEMV,
-            (test::cpu_check<test::cpu_has_sve_vl256, test::cpu_has_dotprod>)),
+            (test::cpu_check<test::cpu_has_sve_vl<256>, test::cpu_has_dotprod>)),
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qsi8d32p1x8_qsi4c32p8x8_1x8_sve_dotprod",
             kai_benchmark_matmul<MatMulBlockwiseDynamicQuantInterface>,
             kai_matmul_clamp_f32_qsi8d32p1x8_qsi4c32p8x8_1x8_sve_dotprod_interface, DataType::FP32, MatMulOp::GEMV,
-            (test::cpu_check<test::cpu_has_sve_vl256, test::cpu_has_dotprod>)),
+            (test::cpu_check<test::cpu_has_sve_vl<256>, test::cpu_has_dotprod>)),
         RegisterBenchmark(
             "kai_matmul_clamp_f32_qsi8d32p4x8_qsi4c32p8x8_16x8_sve_i8mm",
             kai_benchmark_matmul<MatMulBlockwiseDynamicQuantInterface>,
             kai_matmul_clamp_f32_qsi8d32p4x8_qsi4c32p8x8_16x8_sve_i8mm_interface, DataType::FP32, MatMulOp::GEMM,
-            (test::cpu_check<test::cpu_has_sve_vl256, test::cpu_has_svei8mm>)),
+            (test::cpu_check<test::cpu_has_sve_vl<256>, test::cpu_has_svei8mm>)),
 
         // matmul_clamp_fp32_bf16p_bf16p
         RegisterBenchmark(
@@ -1487,7 +1487,7 @@ const auto& get_matmul_benchmarks() {
             "kai_matmul_clamp_bf16_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm",
             kai_benchmark_matmul<MatMulUkernelApiInterface>,
             kai_matmul_clamp_bf16_qai8dxp2vsx8sf32_qsi4cxp8x8s16s0sf32bf32_8vsx8_sve_i8mm_interface, DataType::BF16,
-            MatMulOp::GEMM, test::cpu_check<test::cpu_has_sve_vl256, test::cpu_has_svei8mm, test::cpu_has_svebf16>),
+            MatMulOp::GEMM, test::cpu_check<test::cpu_has_sve_vl<256>, test::cpu_has_svei8mm, test::cpu_has_svebf16>),
 
         // matmul_clamp_f16_qai8dxp_qsi4cxp
         RegisterBenchmark(
@@ -1616,7 +1616,7 @@ const auto& get_matmul_benchmarks() {
             "kai_matmul_clamp_f32_qsi8d32p1x8sf16_qau4c32p8x8s16s0sf16_1x8_sve_dot",
             kai_benchmark_matmul<MatMulUkernelApiInterface>,
             kai_matmul_clamp_f32_qsi8d32p1x8sf16_qau4c32p8x8s16s0sf16_1x8_sve_dot_interface, DataType::FP32,
-            MatMulOp::GEMV, test::cpu_has_sve_vl256),
+            MatMulOp::GEMV, test::cpu_has_sve_vl<256>),
 
     };
 

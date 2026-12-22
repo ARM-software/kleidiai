@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: Copyright 2024-2025 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2024-2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -53,11 +53,6 @@ size_t round_to_nearest_even(float value) {
 size_t round_up_multiple(size_t a, size_t b) {
     KAI_ASSUME_ALWAYS(b != 0);
     return ((a + b - 1) / b) * b;
-}
-
-size_t round_up_division(size_t a, size_t b) {
-    KAI_ASSUME_ALWAYS(b != 0);
-    return (a + b - 1) / b;
 }
 
 size_t round_down_multiple(size_t a, size_t b) {

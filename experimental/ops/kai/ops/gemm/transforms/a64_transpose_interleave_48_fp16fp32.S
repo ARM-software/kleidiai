@@ -42,39 +42,38 @@
 
 KAI_ASM_FUNCTION_TYPE(kai_ops_a64_transpose_interleave_48_fp16fp32)
 KAI_ASM_FUNCTION_LABEL(kai_ops_a64_transpose_interleave_48_fp16fp32)
-    stp x20, x21, [sp, -32]!
-    str x22, [sp, 16]
+
     mov x6, #0xc
     mov x5, x4
-    mov x22, x4
+    mov x11, x4
     lsl x5, x5, #0x2
-    cmp x22, #0x4
-    mul x21, x5, x6
+    cmp x11, #0x4
+    mul x10, x5, x6
     blt label_11
 KAI_ASM_LABEL(label_1)  // Main row loop: Head
-    mov x20, x1
+    mov x9, x1
     mov x8, x2
     mov x7, x0
-    add x6, x20, x3
+    add x6, x9, x3
     add x5, x6, x3
     add x4, x5, x3
     cmp x8, #0x18
     add x1, x4, x3
     blt label_3
 KAI_ASM_LABEL(label_2)  // Main row loop: Unroll column loop
-    ldr q19, [x20], #0x10
+    ldr q19, [x9], #0x10
     ldr q18, [x6], #0x10
     sub x8, x8, #0x18
     ldr q17, [x5], #0x10
     ldr q27, [x4], #0x10
     cmp x8, #0x18
-    ldr q26, [x20], #0x10
+    ldr q26, [x9], #0x10
     ldr q3, [x6], #0x10
     ldr q2, [x5], #0x10
     fcvtl v16.4s, v19.4h
     fcvtl2 v25.4s, v19.8h
     ldr q1, [x4], #0x10
-    ldr q24, [x20], #0x10
+    ldr q24, [x9], #0x10
     fcvtl v23.4s, v18.4h
     fcvtl2 v22.4s, v18.8h
     ldr q21, [x6], #0x10
@@ -112,7 +111,7 @@ KAI_ASM_LABEL(label_2)  // Main row loop: Unroll column loop
     str q30, [x7, #0x90]
     str q29, [x7, #0xa0]
     str q28, [x7, #0xb0]
-    add x7, x7, x21
+    add x7, x7, x10
     str q27, [x7, #0]
     str q26, [x7, #0x10]
     str q25, [x7, #0x20]
@@ -125,19 +124,19 @@ KAI_ASM_LABEL(label_2)  // Main row loop: Unroll column loop
     str q18, [x7, #0x90]
     str q17, [x7, #0xa0]
     str q16, [x7, #0xb0]
-    add x7, x7, x21
+    add x7, x7, x10
     bge label_2
 KAI_ASM_LABEL(label_3)  // Main row loop: Unroll column loop skip
     cmp x8, #0xc
     blt label_5
 KAI_ASM_LABEL(label_4)  // Main row loop: Column loop
-    ldr q16, [x20], #0x10
+    ldr q16, [x9], #0x10
     ldr q22, [x6], #0x10
     sub x8, x8, #0xc
     ldr q27, [x5], #0x10
     ldr q26, [x4], #0x10
     cmp x8, #0xc
-    ldr d21, [x20], #0x8
+    ldr d21, [x9], #0x8
     ldr d20, [x6], #0x8
     ldr d19, [x5], #0x8
     fcvtl v18.4s, v16.4h
@@ -165,7 +164,7 @@ KAI_ASM_LABEL(label_4)  // Main row loop: Column loop
     str q18, [x7, #0x90]
     str q17, [x7, #0xa0]
     str q16, [x7, #0xb0]
-    add x7, x7, x21
+    add x7, x7, x10
     bge label_4
 KAI_ASM_LABEL(label_5)  // Main row loop: Column loop skip
     cbz x8, label_10
@@ -185,7 +184,7 @@ KAI_ASM_LABEL(label_5)  // Main row loop: Column loop skip
     str q16, [x7, #0xb0]
     blt label_7
 KAI_ASM_LABEL(label_6)  // Main row loop: width 4 loop: loop
-    ldr d19, [x20], #0x8
+    ldr d19, [x9], #0x8
     ldr d18, [x6], #0x8
     sub x8, x8, #0x4
     ldr d17, [x5], #0x8
@@ -205,7 +204,7 @@ KAI_ASM_LABEL(label_7)  // Main row loop: width 4 loop: skip
     cmp x8, #0x1
     blt label_9
 KAI_ASM_LABEL(label_8)  // Main row loop: width 1 loop: loop
-    ldr h19, [x20], #0x2
+    ldr h19, [x9], #0x2
     ldr h18, [x6], #0x2
     sub x8, x8, #0x1
     ldr h17, [x5], #0x2
@@ -223,24 +222,24 @@ KAI_ASM_LABEL(label_8)  // Main row loop: width 1 loop: loop
     bge label_8
 KAI_ASM_LABEL(label_9)  // Main row loop: width 1 loop: skip
 KAI_ASM_LABEL(label_10)  // Main row loop: odd col skip
-    sub x22, x22, #0x4
+    sub x11, x11, #0x4
     add x0, x0, #0xc0
-    cmp x22, #0x4
+    cmp x11, #0x4
     bge label_1
-    cbz x22, label_22
+    cbz x11, label_22
 KAI_ASM_LABEL(label_11)  // Main loop skip
 KAI_ASM_LABEL(label_12)  // Tail row loop: Head
     mov x4, x2
-    mov x20, x1
+    mov x9, x1
     mov x7, x0
     cmp x4, #0x18
-    add x1, x20, x3
+    add x1, x9, x3
     blt label_14
 KAI_ASM_LABEL(label_13)  // Tail row loop: Unroll column loop
-    ldr q16, [x20], #0x10
+    ldr q16, [x9], #0x10
     sub x4, x4, #0x18
-    ldr q18, [x20], #0x10
-    ldr q20, [x20], #0x10
+    ldr q18, [x9], #0x10
+    ldr q20, [x9], #0x10
     cmp x4, #0x18
     fcvtl v17.4s, v16.4h
     fcvtl2 v16.4s, v16.8h
@@ -251,19 +250,19 @@ KAI_ASM_LABEL(label_13)  // Tail row loop: Unroll column loop
     fcvtl v17.4s, v20.4h
     fcvtl2 v16.4s, v20.8h
     str q19, [x7, #0x20]
-    add x7, x7, x21
+    add x7, x7, x10
     str q18, [x7, #0]
     str q17, [x7, #0x10]
     str q16, [x7, #0x20]
-    add x7, x7, x21
+    add x7, x7, x10
     bge label_13
 KAI_ASM_LABEL(label_14)  // Tail row loop: Unroll column loop skip
     cmp x4, #0xc
     blt label_16
 KAI_ASM_LABEL(label_15)  // Tail row loop: Column loop
-    ldr q17, [x20], #0x10
+    ldr q17, [x9], #0x10
     sub x4, x4, #0xc
-    ldr d16, [x20], #0x8
+    ldr d16, [x9], #0x8
     cmp x4, #0xc
     fcvtl v18.4s, v17.4h
     fcvtl2 v17.4s, v17.8h
@@ -271,7 +270,7 @@ KAI_ASM_LABEL(label_15)  // Tail row loop: Column loop
     str q18, [x7, #0]
     str q17, [x7, #0x10]
     str q16, [x7, #0x20]
-    add x7, x7, x21
+    add x7, x7, x10
     bge label_15
 KAI_ASM_LABEL(label_16)  // Tail row loop: Column loop skip
     cbz x4, label_21
@@ -282,7 +281,7 @@ KAI_ASM_LABEL(label_16)  // Tail row loop: Column loop skip
     str q16, [x7, #0x20]
     blt label_18
 KAI_ASM_LABEL(label_17)  // Tail row loop: width 4 loop: loop
-    ldr d16, [x20], #0x8
+    ldr d16, [x9], #0x8
     sub x4, x4, #0x4
     cmp x4, #0x4
     fcvtl v16.4s, v16.4h
@@ -293,7 +292,7 @@ KAI_ASM_LABEL(label_18)  // Tail row loop: width 4 loop: skip
     cmp x4, #0x1
     blt label_20
 KAI_ASM_LABEL(label_19)  // Tail row loop: width 1 loop: loop
-    ldr h16, [x20], #0x2
+    ldr h16, [x9], #0x2
     sub x4, x4, #0x1
     cmp x4, #0x1
     fcvtl v16.4s, v16.4h
@@ -302,13 +301,12 @@ KAI_ASM_LABEL(label_19)  // Tail row loop: width 1 loop: loop
     bge label_19
 KAI_ASM_LABEL(label_20)  // Tail row loop: width 1 loop: skip
 KAI_ASM_LABEL(label_21)  // Tail row loop: odd col skip
-    sub x22, x22, #0x1
+    sub x11, x11, #0x1
     add x0, x0, #0x30
-    cmp x22, #0x1
+    cmp x11, #0x1
     bge label_12
 KAI_ASM_LABEL(label_22)  // Done
-    ldr x22, [sp, 16]
-    ldp x20, x21, [sp], 32
+
     ret
     KAI_ASM_FUNCTION_END(kai_ops_a64_transpose_interleave_48_fp16fp32)
 

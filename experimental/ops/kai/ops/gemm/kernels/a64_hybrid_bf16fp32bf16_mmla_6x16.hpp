@@ -41,11 +41,6 @@ public:
         return 4;
     }
 
-    static constexpr bool supports_accumulate()
-    {
-        return true;
-    }
-
     StdTransformsFixed<lhs_operand_type, rhs_operand_type, result_type, 6, 16, 16, 4> transforms = {};
 
     // Default to the generic kernel

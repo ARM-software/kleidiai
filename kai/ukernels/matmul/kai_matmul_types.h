@@ -72,7 +72,7 @@ struct kai_matmul_uker_dst_dim_args {
 
 /// Strides in bytes of the output buffer for matrix multiplication micro-kernel.
 struct kai_matmul_uker_dst_stride_args {
-    size_t m;  ///< Strides in bytes in M dimension.
+    size_t m;  ///< Row stride in bytes. Must be at least the row length in bytes.
 };
 
 /// Output buffer for matrix multiplication micro-kernel.
@@ -197,7 +197,7 @@ struct kai_matmul_uker_operand_args {
     struct kai_matmul_uker_rhs_args rhs;      ///< RHS buffer.
     struct kai_matmul_uker_bias_args bias;    ///< Bias parameters
     struct kai_matmul_uker_scale_args scale;  ///< Scale parameters
-    struct kai_matmul_uker_lut_args lut;      ///< Lookup table arguments.
+    struct kai_matmul_uker_lut_args lut;      ///< Lookup table buffer.
 };
 
 /// Matrix multiplication micro-kernel run arguments.

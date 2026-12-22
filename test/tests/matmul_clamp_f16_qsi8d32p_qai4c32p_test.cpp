@@ -31,6 +31,7 @@
 #include "test/common/compare.hpp"
 #include "test/common/cpu_info.hpp"
 #include "test/common/data_format.hpp"
+#include "test/common/data_type.hpp"
 #include "test/common/float16.hpp"
 #include "test/common/int4.hpp"
 #include "test/common/matmul_test_common.hpp"
@@ -52,6 +53,9 @@ namespace kai::test {
 using kai_get_lhs_packed_size_func_t = decltype(&kai_get_lhs_packed_size_lhs_quant_pack_qsi8d32pscalef32_f16_neon);
 using kai_get_rhs_packed_size_func_t =
     decltype(&kai_get_rhs_packed_size_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon);
+using kai_get_rhs_n_step_func_t = decltype(&kai_get_n_step_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon);
+using kai_get_rhs_packed_stride_func_t =
+    decltype(&kai_get_rhs_packed_stride_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon);
 using kai_get_lhs_packed_offset_func_t = decltype(&kai_get_lhs_packed_offset_lhs_quant_pack_qsi8d32pscalef32_f16_neon);
 using kai_get_rhs_packed_offset_func_t =
     decltype(&kai_get_rhs_packed_offset_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon);
@@ -66,6 +70,8 @@ struct kai_qai4c32p_pack_functions {
     kai_get_rhs_packed_offset_func_t get_packed_offset;
     kai_get_rhs_offset_func_t get_offset;
     kai_run_rhs_pack_func_t run_pack;
+    kai_get_rhs_n_step_func_t get_n_step;
+    kai_get_rhs_packed_stride_func_t get_packed_stride;
 };
 
 struct kai_qsi8d32p_f16_pack_functions {
@@ -315,10 +321,19 @@ TEST_P(MatMulTest_f16_qsi8d32p_qai4c32p_EndToEnd, EndToEnd) {
     }
 
     const auto rhs_start_row = rect.start_col();
+    const auto& rhs_pack_interface = ukernel_variant.rhs_pack_interface;
+    const size_t rhs_stride = array_size_in_bytes<Int4>(K);
+    ASSERT_EQ(rhs_pack_interface.get_offset(0, rhs_stride), 0);
+    ASSERT_EQ(rhs_pack_interface.get_offset(3, rhs_stride), 3 * rhs_stride);
+    ASSERT_EQ(rhs_pack_interface.get_n_step(nr), nr);
+    ASSERT_EQ(
+        rhs_pack_interface.get_packed_stride(K, nr, kr, bl),
+        ukernel_variant.ukernel.interface.get_rhs_packed_offset(nr, K, bl));
+
     auto imp_packed_rhs = pack_rhs_qai4c32p(
-        ukernel_variant.rhs_pack_interface, N, K, bl, nr, kr, sr, ref_rhs_quant, has_bias, ref_biases,
-        rhs_qoutputs.scales, ref_rhs_zp_f32, ukernel_variant.rhs_s0s1_input);
-    auto rhs_packed_offset = ukernel_variant.rhs_pack_interface.get_packed_offset(rhs_start_row, K, nr, kr, bl);
+        rhs_pack_interface, N, K, bl, nr, kr, sr, ref_rhs_quant, has_bias, ref_biases, rhs_qoutputs.scales,
+        ref_rhs_zp_f32, ukernel_variant.rhs_s0s1_input);
+    auto rhs_packed_offset = rhs_pack_interface.get_packed_offset(rhs_start_row, K, nr, kr, bl);
     auto rhs_matmul_offset = ukernel_variant.ukernel.interface.get_rhs_packed_offset(rhs_start_row, K, bl);
     ASSERT_EQ(rhs_packed_offset, rhs_matmul_offset);
 

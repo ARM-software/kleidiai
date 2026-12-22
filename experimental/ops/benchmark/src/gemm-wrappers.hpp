@@ -318,9 +318,6 @@ void benchmark(GemmProblem *p, int iterations, int nthreads, int run_delay, mapf
     uint64_t mac_count = (int64_t)p->output_height*p->output_width*p->kernel_height*p->kernel_width*p->output_channels*(p->input_channels/p->groups)*p->batches*p->multis*p->n_teams;
     cache_stats cs(total_threads);
 
-    if (p->add_problem) {
-        mac_count /= p->input_channels;
-    }
 
     // Each team has its own set of operand matrices, and it's own instance
     // of the test kernel.  Deal with that in this class.
@@ -676,6 +673,7 @@ void benchmark(GemmProblem *p, int iterations, int nthreads, int run_delay, mapf
 template<typename Tres>
 class test_data_helper {
 private:
+    const float addend_divisor;
     int acc_operand_bits;
     int res_operand_bits;
 
@@ -689,7 +687,8 @@ private:
     int res_mantissa_bits;
 
 public:
-    test_data_helper(GemmProblem* p) {
+    test_data_helper(GemmProblem* p)
+        : addend_divisor(!std::is_integral<Tres>::value && p->beta != 0.0f ? p->beta / p->alpha : 1.0f) {
         const int64_t kernel_hwi = p->kernel_height * p->kernel_width * (p->input_channels / p->groups);
 
         if (std::is_same<Tres, bfloat16>::value) {
@@ -723,9 +722,9 @@ public:
             res_mantissa_bits = 30;
         }
 
-        // If bias is to be used, it counts as one additional result so
-        // account for that here.
-        const int64_t acc_depth = kernel_hwi + ((p->use_bias || p->accumulate) ? 1 : 0);
+        // Accumulating with bias or previous result counts as one
+        // additional result so account for that here.
+        const int64_t acc_depth = kernel_hwi + ((p->beta != 0.0f) ? 1 : 0);
 
         // How many of those bits will be used up by accumulation?
         int accu_bits = 1;
@@ -789,7 +788,10 @@ public:
 
     template <typename T1>
     void populate_bias(std::shared_ptr<Matrix <T1>> bias) {
-        bias->RandomizeBits(acc_operand_bits, res_operand_bits);
+        // Generate C (or bias) so (beta / alpha) * C has the same bit budget
+        // as an unscaled product. For power-of-two coefficients, the final
+        // beta * C and alpha * AB then share the same binary scaling.
+        bias->RandomizeBits(acc_operand_bits, res_operand_bits, 0, addend_divisor);
     }
 
     void check_max_val(uint64_t max_val) {
@@ -832,7 +834,7 @@ void test_dequantized(GemmProblem *p, int iterations, int nthreads, const char *
         if (p->use_bias) {
             bias_f = std::make_shared<Matrix <typename T_ref::result_type> >(1, p->output_channels, p->output_channels, 1, p->multis);
             bias_f->read_dump(dump_in);
-        } else if (p->accumulate) {
+        } else if (p->beta != 0.0f) {
             C_in->read_dump(dump_in);
         }
 
@@ -879,7 +881,7 @@ void test_dequantized(GemmProblem *p, int iterations, int nthreads, const char *
             test_data.populate_bias(bias_f);
         }
 
-        if (p->accumulate) {
+        if (p->beta != 0.0f) {
             test_data.populate_bias(C_in);
             C_fr->Copy(C_in);
         }
@@ -927,7 +929,7 @@ void test_dequantized(GemmProblem *p, int iterations, int nthreads, const char *
     T_test kern_test(A_q, B_q, C_r, bias_f, scale, p, nthreads, true);
     bool compare_ok = false;
     for(int it=0; it<iterations;it++) {
-        if (p->accumulate) {
+        if (p->beta != 0.0f) {
             C_r->Copy(C_in);
         }
 #ifdef THREADS
@@ -960,7 +962,7 @@ void test_dequantized(GemmProblem *p, int iterations, int nthreads, const char *
         B_q->dump_out(fp);
         if (p->use_bias) {
             bias_f->dump_out(fp);
-        } else if (p->accumulate) {
+        } else if (p->beta != 0.0f) {
             C_in->dump_out(fp);
         }
         C_r->dump_out(fp);
@@ -994,7 +996,7 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
     // Define quantized matrices
     auto A_q = std::make_shared<Matrix <typename T_test::lhs_operand_type> >(input_hw, p->input_channels, p->input_channels, p->batches, p->multis);
     auto B_q = std::make_shared<Matrix <typename T_test::rhs_operand_type> >(kernel_hwi, p->output_channels, p->output_channels, 1, p->multis);
-    auto Cin_q = std::make_shared<Matrix <typename T_test::result_type> >(output_hw, p->output_channels, p->output_channels, p->batches, p->multis); // For ADD problems, "Cin" is quantized to operand type.
+    auto Cin_q = std::make_shared<Matrix <typename T_test::result_type> >(output_hw, p->output_channels, p->output_channels, p->batches, p->multis);
     auto C_q  = std::make_shared<Matrix <typename T_test::result_type> >(output_hw, p->output_channels, p->output_channels, p->batches, p->multis);
     auto C_qr = std::make_shared<Matrix <typename T_test::result_type> >(output_hw, p->output_channels, p->output_channels, p->batches, p->multis);
 
@@ -1007,7 +1009,7 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
         if (p->use_bias) {
             bias_q = std::make_shared<Matrix <int32_t> >(1, p->output_channels, p->output_channels, 1, p->multis);
             bias_q->read_dump(dump_in);
-        } else if (p->accumulate) {
+        } else if (p->beta != 0.0f) {
             Cin_q->read_dump(dump_in);
         }
 
@@ -1034,7 +1036,6 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
     } else {
         auto A_f = std::make_shared<Matrix <typename T_ref::lhs_operand_type> >(input_hw, p->input_channels, p->input_channels, p->batches, p->multis);
         auto B_f = std::make_shared<Matrix <typename T_ref::rhs_operand_type> >(kernel_hwi, p->output_channels, p->output_channels, 1, p->multis);
-        auto Cin_f = std::make_shared<Matrix <typename T_ref::result_type> >(output_hw, p->output_channels, p->output_channels, p->batches, p->multis);
         auto Cr_f = std::make_shared<Matrix <typename T_ref::result_type> >(output_hw, p->output_channels, p->output_channels, p->batches, p->multis);
 
         std::shared_ptr<Matrix <typename T_ref::result_type> > bias_f = nullptr;
@@ -1068,16 +1069,7 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
             }
         }
 
-        if (p->add_problem) {
-            if (p->use_bias) {
-                B_f->Randomize();
-            } else {
-                B_f->AllOne();
-            }
-            Cin_f->Randomize();
-        } else {
-            B_f->Randomize();
-        }
+        B_f->Randomize();
 
         if (p->use_bias) {
             bias_f->Randomize();
@@ -1087,8 +1079,6 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
         /* A is always per layer regardless. */
         A_qp = QType_o(A_f->get_range()[0]);
 
-        /* For add problems - "Cin" quantization is also always per layer. */
-        QType_r Cin_qp(Cin_f->get_range()[0]);
 
         /* B might be per channel or per layer - B_ranges will be returned at the appropriate length (either 1 or #channels). */
         auto B_ranges = B_f->template get_range<per_channel>();
@@ -1115,10 +1105,6 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
         A_f->QuantizeRound(A_qp);
         B_f->QuantizeRound(B_qp);
 
-        if (p->add_problem) {
-            Cin_f->QuantizeRound(Cin_qp);
-            Cr_f->Copy(Cin_f);
-        }
 
         if (p->use_bias) {
             bias_f->QuantizeRound(bias_qp);
@@ -1157,12 +1143,6 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
         A_q->Quantize(A_f, A_qp);
         B_q->Quantize(B_f, B_qp);
 
-        if (p->add_problem) {
-            Cin_q->Quantize(Cin_f, Cin_qp);
-            // For add problems, we (ab)use the array of quantize parameters for B to store the C input quantize parameters.
-            // This is OK as per-channel add quantization is not supported.
-            B_qp.emplace_back(*reinterpret_cast<QType_w *>(&Cin_qp));
-        }
 
         if (p->use_bias) {
             bias_q->Quantize(bias_f, bias_qp);
@@ -1207,7 +1187,7 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
         B_q->dump_out(fp);
         if (p->use_bias) {
             bias_q->dump_out(fp);
-        } else if (p->accumulate) {
+        } else if (p->beta != 0.0f) {
             Cin_q->dump_out(fp);
         }
         C_q->dump_out(fp);
@@ -1274,7 +1254,7 @@ void test(GemmProblem *p, int iterations, int nthreads, const char *kernel_name,
         if (p->use_bias) {
             bias = std::make_shared<Matrix <typename T_test::result_type> >(1, p->output_channels, p->output_channels, 1, p->multis);
             bias->read_dump(dump_in);
-        } else if (p->accumulate) {
+        } else if (p->beta != 0.0f) {
             C->read_dump(dump_in);
         }
 
@@ -1290,20 +1270,10 @@ void test(GemmProblem *p, int iterations, int nthreads, const char *kernel_name,
 
         test_data.populate_lhs(A);
 
-        if (p->add_problem) {
-            if (p->use_bias) {
-                B->Randomize();
-            } else {
-                B->AllOne();
-            }
-            C->Randomize();
+        test_data.populate_rhs(B);
+        if (p->beta != 0.0f) {
+            test_data.populate_bias(C);
             C1->Copy(C);
-        } else {
-            test_data.populate_rhs(B);
-            if (p->accumulate) {
-                test_data.populate_bias(C);
-                C1->Copy(C);
-            }
         }
 
         T_ref kern_ref(A, B, C1, bias, p, true);
@@ -1353,7 +1323,7 @@ void test(GemmProblem *p, int iterations, int nthreads, const char *kernel_name,
         B->dump_out(fp);
         if (p->use_bias) {
             bias->dump_out(fp);
-        } else if (p->accumulate) {
+        } else if (p->beta != 0.0f) {
             C->dump_out(fp);
         }
         C2->dump_out(fp);

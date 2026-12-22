@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: Copyright 2024 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2024, 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -8,6 +8,8 @@
 
 #include <cstddef>
 #include <cstdint>
+
+#include "kai/kai_common.h"
 
 namespace kai::test {
 
@@ -76,7 +78,10 @@ size_t round_up_multiple(size_t a, size_t b);
 /// @param[in] b The divisor.
 ///
 /// @return The division of a to b rounding up.
-size_t round_up_division(size_t a, size_t b);
+inline size_t round_up_division(size_t a, size_t b) {
+    KAI_ASSUME_ALWAYS(b != 0);
+    return (a + b - 1) / b;
+}
 
 /// Rounds down the input value to the multiple of the unit value.
 ///

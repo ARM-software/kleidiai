@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: Copyright 2025 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2025-2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -30,7 +30,18 @@ inline static size_t kai_get_num_bytes_per_block(size_t bl) {
     return (bl / 2) + kai_num_bytes_multiplier_rhs + kai_num_bytes_offset_rhs;
 }
 
-inline static size_t kai_get_rhs_packed_stride(size_t k, size_t nr, size_t kr, size_t bl) {
+size_t kai_get_n_step_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(size_t nr) {
+    KAI_ASSUME(nr > 0);
+    return nr;
+}
+
+size_t kai_get_rhs_offset_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(size_t n_idx, size_t rhs_stride) {
+    return n_idx * rhs_stride;
+}
+
+size_t kai_get_rhs_packed_stride_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(
+    size_t k, size_t nr, size_t kr, size_t bl) {
+    KAI_ASSUME(nr > 0);
     KAI_ASSUME((k % 2) == 0);
     KAI_ASSUME((k % kr) == 0);
     KAI_ASSUME((k % bl) == 0);
@@ -41,10 +52,6 @@ inline static size_t kai_get_rhs_packed_stride(size_t k, size_t nr, size_t kr, s
     return nr * (num_bytes_per_block * num_blocks_per_row + kai_num_bytes_bias);
 }
 
-size_t kai_get_rhs_offset_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(size_t n_idx, size_t rhs_stride) {
-    return n_idx * rhs_stride;
-}
-
 size_t kai_get_rhs_packed_offset_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(
     size_t n_idx, size_t k, size_t nr, size_t kr, size_t bl) {
     KAI_ASSUME((k % 2) == 0);
@@ -52,7 +59,7 @@ size_t kai_get_rhs_packed_offset_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_n
     KAI_ASSUME((k % bl) == 0);
     KAI_ASSUME((n_idx % nr) == 0);
     KAI_UNUSED(kr);
-    return (n_idx / nr) * kai_get_rhs_packed_stride(k, nr, kr, bl);
+    return (n_idx / nr) * kai_get_rhs_packed_stride_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(k, nr, kr, bl);
 }
 
 size_t kai_get_rhs_packed_size_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(
@@ -62,7 +69,7 @@ size_t kai_get_rhs_packed_size_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neo
     KAI_ASSUME((k % bl) == 0);
     KAI_UNUSED(kr);
     const size_t num_rows = kai_roundup(n, nr) / nr;
-    return num_rows * kai_get_rhs_packed_stride(k, nr, kr, bl);
+    return num_rows * kai_get_rhs_packed_stride_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(k, nr, kr, bl);
 }
 
 void kai_run_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(
@@ -90,7 +97,8 @@ void kai_run_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(
 
     const size_t num_blocks_per_row = k / bl;
     const size_t rhs_stride = k;
-    const size_t rhs_packed_stride = kai_get_rhs_packed_stride(k, nr, kr, bl);
+    const size_t rhs_packed_stride =
+        kai_get_rhs_packed_stride_rhs_pack_nxk_qai4c32p_qau4c32s0s1_f32_f32_f32_neon(k, nr, kr, bl);
 
     const size_t dst_packed_block_size = kai_get_num_bytes_per_block(bl) * nr;
     const size_t dst_block_data_size = (bl / 2) * nr;

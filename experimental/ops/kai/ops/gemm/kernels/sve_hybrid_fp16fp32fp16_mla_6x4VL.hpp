@@ -41,11 +41,6 @@ public:
         return 1;
     }
 
-    static constexpr bool supports_accumulate()
-    {
-        return true;
-    }
-
     StdTransformsSVE<lhs_operand_type, rhs_operand_type, result_type, 6, 2, 2, 1> transforms = {};
 
     // Default to the generic kernel

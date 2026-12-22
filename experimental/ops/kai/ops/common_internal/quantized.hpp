@@ -31,7 +31,7 @@ void row_sums_indirect(const KernelArgs *ka, int32_t *out_ptr, int32_t rhs_offse
 template<typename T>
 void dequantize_block_32(const DequantizeFloat &qp, unsigned int width, unsigned int height,
                          const int32_t* input, unsigned int in_stride, T *output, unsigned int out_stride,
-                         const T *row_bias, bool not_first_pass, const Activation &act);
+                         const T *row_bias, float beta, const Activation &act);
 
 }  // namespace ops
 }  // namespace kai

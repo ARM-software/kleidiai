@@ -42,43 +42,41 @@
 
 KAI_ASM_FUNCTION_TYPE(kai_ops_a64_sumrows_u8)
 KAI_ASM_FUNCTION_LABEL(kai_ops_a64_sumrows_u8)
-    stp x20, x21, [sp, -48]!
-    stp x22, x23, [sp, 16]
-    stp x24, x25, [sp, 32]
-    mov x25, #0
+
+    mov x14, #0
     ldr x3, [x0, #0x18]
     cmp x3, #0
     cset x3, NE
     dup v28.4s, w2
-    ldr x24, [x0, #0x20]
-    ldr x23, [x0, #0x28]
-    ldr x22, [x0, #0]
+    ldr x13, [x0, #0x20]
+    ldr x12, [x0, #0x28]
+    ldr x11, [x0, #0]
     neg v28.4s, v28.4s
-    lsl x21, x3, #0x3
+    lsl x10, x3, #0x3
 KAI_ASM_LABEL(label_1)  // Row loop
-    cmp x22, #0x4
+    cmp x11, #0x4
     bge label_55
-    cmp x22, #0x2
+    cmp x11, #0x2
     bgt label_37
     beq label_19
     movi v27.8h, #0
     movi v26.4s, #0
-    mov x20, #0
+    mov x9, #0
     ldr x4, [x0, #0x10]
     mov x8, #0
-    tbz x21, #3, label_3
+    tbz x10, #3, label_3
 KAI_ASM_LABEL(label_2)  // Height 1: String loop
-    ldr x3, [x24, x8, LSL #0x3]
+    ldr x3, [x13, x8, LSL #0x3]
     ldr x2, [x0, #0x18]
-    add x3, x3, x25, LSL #3
+    add x3, x3, x14, LSL #3
     ldr x7, [x3, #0]
     ldr x3, [x2, x8, LSL #0x3]
     cbnz x8, label_4
-    add x7, x7, x23
+    add x7, x7, x12
     b label_4
 KAI_ASM_LABEL(label_3)  // Height 1: setup direct input
     mov x3, x4
-    mov x7, x24
+    mov x7, x13
 KAI_ASM_LABEL(label_4)  // Height 1: input setup done
     cmp x3, #0x10
     blt label_8
@@ -86,16 +84,16 @@ KAI_ASM_LABEL(label_4)  // Height 1: input setup done
     blt label_7
 KAI_ASM_LABEL(label_5)  // Height 1: Multiply loop: Main loop head
     ldr q19, [x7, #0]
-    cmp x20, #0x7e
+    cmp x9, #0x7e
     add x7, x7, #0x10
     blt label_6
     uadalp v26.4s, v27.8h
     movi v27.8h, #0
-    mov x20, #0
+    mov x9, #0
 KAI_ASM_LABEL(label_6)  // Height 1: Multiply loop: unique 1: no collapse
     sub x3, x3, #0x10
     uadalp v27.8h, v19.16b
-    add x20, x20, #0x1
+    add x9, x9, #0x1
     cmp x3, #0x20
     bge label_5
 KAI_ASM_LABEL(label_7)  // Height 1: Multiply loop: Single iteration only
@@ -151,7 +149,7 @@ KAI_ASM_LABEL(label_15)  // Height 1: Multiply loop: Ragged operand read: partia
 KAI_ASM_LABEL(label_16)  // Height 1: Multiply loop: Ragged operand read: Done
     uadalp v27.8h, v19.16b
 KAI_ASM_LABEL(label_17)  // Height 1: Multiply loop: No odd multiplies
-    tbz x21, #3, label_18
+    tbz x10, #3, label_18
     add x8, x8, #0x1
     cmp x8, x4
     bne label_2
@@ -165,27 +163,27 @@ KAI_ASM_LABEL(label_18)  // Height 1: no string loop
 KAI_ASM_LABEL(label_19)  // Height 2
     movi v27.8h, #0
     movi v26.4s, #0
-    mov x20, #0
+    mov x9, #0
     ldr x4, [x0, #0x10]
     movi v25.8h, #0
     movi v24.4s, #0
     mov x8, #0
-    tbz x21, #3, label_21
+    tbz x10, #3, label_21
 KAI_ASM_LABEL(label_20)  // Height 2: String loop
-    ldr x3, [x24, x8, LSL #0x3]
+    ldr x3, [x13, x8, LSL #0x3]
     ldr x2, [x0, #0x18]
-    add x3, x3, x25, LSL #3
+    add x3, x3, x14, LSL #3
     ldr x7, [x3, #0]
     ldr x6, [x3, #0x8]
     ldr x3, [x2, x8, LSL #0x3]
     cbnz x8, label_22
-    add x7, x7, x23
-    add x6, x6, x23
+    add x7, x7, x12
+    add x6, x6, x12
     b label_22
 KAI_ASM_LABEL(label_21)  // Height 2: setup direct input
-    mov x7, x24
+    mov x7, x13
     mov x3, x4
-    add x6, x7, x23
+    add x6, x7, x12
 KAI_ASM_LABEL(label_22)  // Height 2: input setup done
     cmp x3, #0x10
     blt label_26
@@ -194,20 +192,20 @@ KAI_ASM_LABEL(label_22)  // Height 2: input setup done
 KAI_ASM_LABEL(label_23)  // Height 2: Multiply loop: Main loop head
     ldr q19, [x7, #0]
     ldr q18, [x6, #0]
-    cmp x20, #0x7e
+    cmp x9, #0x7e
     add x7, x7, #0x10
     add x6, x6, #0x10
     blt label_24
     uadalp v26.4s, v27.8h
     movi v27.8h, #0
-    mov x20, #0
+    mov x9, #0
     uadalp v24.4s, v25.8h
     movi v25.8h, #0
 KAI_ASM_LABEL(label_24)  // Height 2: Multiply loop: unique 2: no collapse
     sub x3, x3, #0x10
     uadalp v27.8h, v19.16b
     uadalp v25.8h, v18.16b
-    add x20, x20, #0x1
+    add x9, x9, #0x1
     cmp x3, #0x20
     bge label_23
 KAI_ASM_LABEL(label_25)  // Height 2: Multiply loop: Single iteration only
@@ -282,7 +280,7 @@ KAI_ASM_LABEL(label_34)  // Height 2: Multiply loop: Ragged operand read: Done
     uadalp v27.8h, v19.16b
     uadalp v25.8h, v18.16b
 KAI_ASM_LABEL(label_35)  // Height 2: Multiply loop: No odd multiplies
-    tbz x21, #3, label_36
+    tbz x10, #3, label_36
     add x8, x8, #0x1
     cmp x8, x4
     bne label_20
@@ -297,32 +295,32 @@ KAI_ASM_LABEL(label_36)  // Height 2: no string loop
 KAI_ASM_LABEL(label_37)  // Height 3
     movi v27.8h, #0
     movi v26.4s, #0
-    mov x20, #0
+    mov x9, #0
     ldr x4, [x0, #0x10]
     movi v25.8h, #0
     movi v24.4s, #0
     mov x8, #0
     movi v23.8h, #0
     movi v22.4s, #0
-    tbz x21, #3, label_39
+    tbz x10, #3, label_39
 KAI_ASM_LABEL(label_38)  // Height 3: String loop
-    ldr x3, [x24, x8, LSL #0x3]
+    ldr x3, [x13, x8, LSL #0x3]
     ldr x2, [x0, #0x18]
-    add x3, x3, x25, LSL #3
+    add x3, x3, x14, LSL #3
     ldr x7, [x3, #0]
     ldr x6, [x3, #0x8]
     ldr x5, [x3, #0x10]
     ldr x3, [x2, x8, LSL #0x3]
     cbnz x8, label_40
-    add x7, x7, x23
-    add x6, x6, x23
-    add x5, x5, x23
+    add x7, x7, x12
+    add x6, x6, x12
+    add x5, x5, x12
     b label_40
 KAI_ASM_LABEL(label_39)  // Height 3: setup direct input
-    mov x7, x24
+    mov x7, x13
     mov x3, x4
-    add x6, x7, x23
-    add x5, x6, x23
+    add x6, x7, x12
+    add x5, x6, x12
 KAI_ASM_LABEL(label_40)  // Height 3: input setup done
     cmp x3, #0x10
     blt label_44
@@ -331,7 +329,7 @@ KAI_ASM_LABEL(label_40)  // Height 3: input setup done
 KAI_ASM_LABEL(label_41)  // Height 3: Multiply loop: Main loop head
     ldr q19, [x7, #0]
     ldr q18, [x6, #0]
-    cmp x20, #0x7e
+    cmp x9, #0x7e
     add x7, x7, #0x10
     ldr q17, [x5, #0]
     add x6, x6, #0x10
@@ -339,7 +337,7 @@ KAI_ASM_LABEL(label_41)  // Height 3: Multiply loop: Main loop head
     blt label_42
     uadalp v26.4s, v27.8h
     movi v27.8h, #0
-    mov x20, #0
+    mov x9, #0
     uadalp v24.4s, v25.8h
     movi v25.8h, #0
     uadalp v22.4s, v23.8h
@@ -348,7 +346,7 @@ KAI_ASM_LABEL(label_42)  // Height 3: Multiply loop: unique 3: no collapse
     sub x3, x3, #0x10
     uadalp v27.8h, v19.16b
     uadalp v25.8h, v18.16b
-    add x20, x20, #0x1
+    add x9, x9, #0x1
     cmp x3, #0x20
     uadalp v23.8h, v17.16b
     bge label_41
@@ -443,7 +441,7 @@ KAI_ASM_LABEL(label_52)  // Height 3: Multiply loop: Ragged operand read: Done
     uadalp v25.8h, v18.16b
     uadalp v23.8h, v17.16b
 KAI_ASM_LABEL(label_53)  // Height 3: Multiply loop: No odd multiplies
-    tbz x21, #3, label_54
+    tbz x10, #3, label_54
     add x8, x8, #0x1
     cmp x8, x4
     bne label_38
@@ -463,7 +461,7 @@ KAI_ASM_LABEL(label_54)  // Height 3: no string loop
 KAI_ASM_LABEL(label_55)  // Height 4
     movi v27.8h, #0
     movi v26.4s, #0
-    mov x20, #0
+    mov x9, #0
     ldr x4, [x0, #0x10]
     movi v25.8h, #0
     movi v24.4s, #0
@@ -472,28 +470,28 @@ KAI_ASM_LABEL(label_55)  // Height 4
     movi v22.4s, #0
     movi v21.8h, #0
     movi v20.4s, #0
-    tbz x21, #3, label_57
+    tbz x10, #3, label_57
 KAI_ASM_LABEL(label_56)  // Height 4: String loop
-    ldr x2, [x24, x8, LSL #0x3]
+    ldr x2, [x13, x8, LSL #0x3]
     ldr x3, [x0, #0x18]
-    add x2, x2, x25, LSL #3
+    add x2, x2, x14, LSL #3
     ldr x7, [x2, #0]
     ldr x6, [x2, #0x8]
     ldr x5, [x2, #0x10]
     ldr x2, [x2, #0x18]
     ldr x3, [x3, x8, LSL #0x3]
     cbnz x8, label_58
-    add x7, x7, x23
-    add x6, x6, x23
-    add x5, x5, x23
-    add x2, x2, x23
+    add x7, x7, x12
+    add x6, x6, x12
+    add x5, x5, x12
+    add x2, x2, x12
     b label_58
 KAI_ASM_LABEL(label_57)  // Height 4: setup direct input
-    mov x7, x24
+    mov x7, x13
     mov x3, x4
-    add x6, x7, x23
-    add x5, x6, x23
-    add x2, x5, x23
+    add x6, x7, x12
+    add x5, x6, x12
+    add x2, x5, x12
 KAI_ASM_LABEL(label_58)  // Height 4: input setup done
     cmp x3, #0x10
     blt label_62
@@ -502,7 +500,7 @@ KAI_ASM_LABEL(label_58)  // Height 4: input setup done
 KAI_ASM_LABEL(label_59)  // Height 4: Multiply loop: Main loop head
     ldr q19, [x7, #0]
     ldr q18, [x6, #0]
-    cmp x20, #0x7e
+    cmp x9, #0x7e
     add x7, x7, #0x10
     ldr q17, [x5, #0]
     ldr q16, [x2, #0]
@@ -512,7 +510,7 @@ KAI_ASM_LABEL(label_59)  // Height 4: Multiply loop: Main loop head
     blt label_60
     uadalp v26.4s, v27.8h
     movi v27.8h, #0
-    mov x20, #0
+    mov x9, #0
     uadalp v24.4s, v25.8h
     movi v25.8h, #0
     uadalp v22.4s, v23.8h
@@ -523,7 +521,7 @@ KAI_ASM_LABEL(label_60)  // Height 4: Multiply loop: unique 4: no collapse
     sub x3, x3, #0x10
     uadalp v27.8h, v19.16b
     uadalp v25.8h, v18.16b
-    add x20, x20, #0x1
+    add x9, x9, #0x1
     cmp x3, #0x20
     uadalp v23.8h, v17.16b
     uadalp v21.8h, v16.16b
@@ -638,14 +636,14 @@ KAI_ASM_LABEL(label_70)  // Height 4: Multiply loop: Ragged operand read: Done
     uadalp v23.8h, v17.16b
     uadalp v21.8h, v16.16b
 KAI_ASM_LABEL(label_71)  // Height 4: Multiply loop: No odd multiplies
-    tbz x21, #3, label_72
+    tbz x10, #3, label_72
     add x8, x8, #0x1
     cmp x8, x4
     bne label_56
 KAI_ASM_LABEL(label_72)  // Height 4: no string loop
     uadalp v26.4s, v27.8h
     uadalp v24.4s, v25.8h
-    subs x22, x22, #0x4
+    subs x11, x11, #0x4
     uadalp v22.4s, v23.8h
     uadalp v20.4s, v21.8h
     addp v26.4s, v26.4s, v24.4s
@@ -654,17 +652,15 @@ KAI_ASM_LABEL(label_72)  // Height 4: no string loop
     mul v26.4s, v26.4s, v28.4s
     st1 { v26.4s }, [x1], #0x10
     beq label_74
-    tbz x21, #3, label_73
-    add x25, x25, #0x4
+    tbz x10, #3, label_73
+    add x14, x14, #0x4
     b label_1
 KAI_ASM_LABEL(label_73)  // Update direct input
     mov x2, #0x4
-    madd x24, x2, x23, x24
+    madd x13, x2, x12, x13
     b label_1
 KAI_ASM_LABEL(label_74)  // Exit
-    ldp x22, x23, [sp, 16]
-    ldp x24, x25, [sp, 32]
-    ldp x20, x21, [sp], 48
+
     ret
     KAI_ASM_FUNCTION_END(kai_ops_a64_sumrows_u8)
 

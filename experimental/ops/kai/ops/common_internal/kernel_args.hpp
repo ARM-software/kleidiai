@@ -49,12 +49,14 @@ struct KernelArgs {
     const void *    late_bias;                  // Pointer to 'late' bias data, for int->fp kernels with FP bias
     void *          dst;                        // Destination pointer
     int64_t         dst_stride;                 // Destination stride
-    int64_t         accumulate;                 // Flag to indicate accumulate mode
+    int64_t         accumulate;                 // Flag to indicate accumulation from accumulation buffer.
     void *          accumulation_buffer;        // Pointer ta accumulation buffer
     int64_t         accumulation_buffer_stride; // Stride between accumulation buffer rows.
     const void *    scale_mul_rhs_ptr;          // Pointer to array of per-channel scale multipliers
     const void *    scale_mul_lhs_ptr;          // Pointer to array of per-activation scale multipliers
     const void *    scale_shift_rhs_ptr;        // Pointer to array of per-channel shift values
+    float           alpha;                      // alpha value (multiplier to apply to GEMM result)
+    float           beta;                       // beta value (multiplier to apply to incoming result matrix)
     Any32           scale_rhs_offset;           // RHS zero offset
     Any32           scale_result_offset;        // Result zero offset
     Any32           scale_tensor_mul;           // Per tensor scaling multiplier
@@ -83,9 +85,11 @@ static_assert(offsetof(KernelArgs, accumulation_buffer_stride) == 112, "KernelAr
 static_assert(offsetof(KernelArgs, scale_mul_rhs_ptr) == 120, "KernelArgs offset mismatch (scale_mul_rhs_ptr)");
 static_assert(offsetof(KernelArgs, scale_mul_lhs_ptr) == 128, "KernelArgs offset mismatch (scale_mul_lhs_ptr)");
 static_assert(offsetof(KernelArgs, scale_shift_rhs_ptr) == 136, "KernelArgs offset mismatch (scale_shift_rhs_ptr)");
-static_assert(offsetof(KernelArgs, scale_rhs_offset) == 144, "KernelArgs offset mismatch (scale_rhs_offset)");
-static_assert(offsetof(KernelArgs, scale_result_offset) == 148, "KernelArgs offset mismatch (scale_result_offset)");
-static_assert(offsetof(KernelArgs, scale_tensor_mul) == 152, "KernelArgs offset mismatch (scale_tensor_mul)");
-static_assert(offsetof(KernelArgs, scale_tensor_shift) == 156, "KernelArgs offset mismatch (scale_tensor_shift)");
-static_assert(offsetof(KernelArgs, clamp_min) == 160, "KernelArgs offset mismatch (clamp_min)");
-static_assert(offsetof(KernelArgs, clamp_max) == 164, "KernelArgs offset mismatch (clamp_max)");
+static_assert(offsetof(KernelArgs, alpha) == 144, "KernelArgs offset mismatch (alpha)");
+static_assert(offsetof(KernelArgs, beta) == 148, "KernelArgs offset mismatch (beta)");
+static_assert(offsetof(KernelArgs, scale_rhs_offset) == 152, "KernelArgs offset mismatch (scale_rhs_offset)");
+static_assert(offsetof(KernelArgs, scale_result_offset) == 156, "KernelArgs offset mismatch (scale_result_offset)");
+static_assert(offsetof(KernelArgs, scale_tensor_mul) == 160, "KernelArgs offset mismatch (scale_tensor_mul)");
+static_assert(offsetof(KernelArgs, scale_tensor_shift) == 164, "KernelArgs offset mismatch (scale_tensor_shift)");
+static_assert(offsetof(KernelArgs, clamp_min) == 168, "KernelArgs offset mismatch (clamp_min)");
+static_assert(offsetof(KernelArgs, clamp_max) == 172, "KernelArgs offset mismatch (clamp_max)");

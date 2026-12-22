@@ -18,7 +18,7 @@ namespace ops {
 template<>
 void dequantize_block_32<__fp16>(const DequantizeFloat &qp, unsigned int width, unsigned int height,
                                  const int32_t * in_ptr, unsigned int in_stride, __fp16 *out_ptr, unsigned int out_stride,
-                                 const __fp16 * bias_ptr, bool not_first_pass, const Activation &act)
+                                 const __fp16 * bias_ptr, float beta, const Activation &act)
 {
     float maxval = std::numeric_limits<float>::infinity();
     float minval = -std::numeric_limits<float>::infinity();
@@ -52,22 +52,13 @@ void dequantize_block_32<__fp16>(const DequantizeFloat &qp, unsigned int width, 
                 float32x4_t vdeq0 = vmulq_f32(vcvtq_f32_s32(vin0), vscale);
                 float32x4_t vdeq1 = vmulq_f32(vcvtq_f32_s32(vin1), vscale);
 
-                if(bias_ptr) {
-                    const float16x8_t bin = vld1q_f16(bias_ptr + col);
-                    const float32x4_t bin0 = vcvt_f32_f16(vget_low_f16(bin));
-                    const float32x4_t bin1 = vcvt_f32_f16(vget_high_f16(bin));
-
-                    vdeq0 = vaddq_f32(vdeq0, bin0);
-                    vdeq1 = vaddq_f32(vdeq1, bin1);
-                }
-
-                if(not_first_pass) {
-                    const float16x8_t in = vld1q_f16(out_ptr + col + (row * out_stride));
+                if (beta != 0.0f) {
+                    const float16x8_t in = vld1q_f16((bias_ptr ? bias_ptr : out_ptr + row * out_stride) + col);
                     const float32x4_t in0 = vcvt_f32_f16(vget_low_f16(in));
                     const float32x4_t in1 = vcvt_f32_f16(vget_high_f16(in));
 
-                    vdeq0 = vaddq_f32(vdeq0, in0);
-                    vdeq1 = vaddq_f32(vdeq1, in1);
+                    vdeq0 = vfmaq_n_f32(vdeq0, in0, beta);
+                    vdeq1 = vfmaq_n_f32(vdeq1, in1, beta);
                 }
 
                 float16x8_t vdeq16 = vcombine_f16(vcvt_f16_f32(vdeq0), vcvt_f16_f32(vdeq1));
@@ -82,11 +73,8 @@ void dequantize_block_32<__fp16>(const DequantizeFloat &qp, unsigned int width, 
         for(; col < width; ++col) {
             const int32_t val = *(in_ptr + (row * in_stride) + col);
             float res = static_cast<float>(val * qp.scale);
-            if(bias_ptr) {
-                res += static_cast<float>(*(bias_ptr + col));
-            }
-            if(not_first_pass) {
-                res += *(out_ptr + (row * out_stride) + col);
+            if (beta != 0.0f) {
+                res += beta * (bias_ptr ? bias_ptr[col] : out_ptr[row * out_stride + col]);
             }
             res = std::min(std::max(res, minval), maxval);
             *(out_ptr + (row * out_stride) + col) = static_cast<__fp16>(res);
