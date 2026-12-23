@@ -102,6 +102,7 @@ public:
 
             for (unsigned int k0=0; k0<_args._Ksize; k0+=k_block) {
                 unsigned int kmax = std::min(k0 + k_block, _args._Ksize);
+                const bool last_pass = (kmax == _args._Ksize);
 
                 for (unsigned int n=n_start; n<n_end; n+=n_block) {
                     unsigned int nmax = std::min(n + n_block, n_end);
@@ -127,7 +128,7 @@ public:
                     if (do_activation) {
                         ka.clamp_min = static_cast<Tri>(-std::numeric_limits<float>::infinity());
                         ka.clamp_max = static_cast<Tri>(std::numeric_limits<float>::infinity());
-                        if (kmax == _args._Ksize) {
+                        if (last_pass) {
                             switch (_args._act.type) {
                                 default:
                                 case Activation::Type::None:
@@ -142,6 +143,20 @@ public:
                     }
                     this->set_kernel_output_args(ka, multi, n, _os);
                     strat.kernel(&ka);
+
+                    if (this->_callback && last_pass) {
+                        CallbackTile tile;
+                        tile.base_addr = static_cast<void*>(ka.dst);
+                        tile.multi = multi;
+                        tile.batch = 0;
+                        tile.row = 0;
+                        tile.col = n;
+                        tile.height = 1;
+                        tile.width = ka.N;
+                        tile.row_stride_bytes = 0;
+
+                        this->_callback(tile, this->_callback_context);
+                    }
                 }
             }
         }

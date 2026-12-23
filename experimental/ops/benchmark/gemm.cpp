@@ -389,6 +389,8 @@ void printhelp(const char *progname) {
            "  -W:          Time weight transform as part of kernel run (for dynamic weights cases).\n"
            "  --alpha VALUE  Scale the matrix product (default 1).\n"
            "  --beta VALUE   Scale C or, with -b, the bias (default 0, or 1 with -A or -b).\n"
+           "  --callback     Apply a coordinate-based post-processing callback to GEMMs and GEMM-based convolutions.\n"
+           "                 Not supported by depthwise or Winograd kernels.\n"
            "  -A:          Accumulate - add to what is already in output matrix.\n"
            "  -B:          Supply RHS in transposed format (if supported).\n"
            "  -U:          Force enable named CPU architecture features (comma separated list).\n"
@@ -461,7 +463,8 @@ int main(int argc, char **argv) {
         { "weight-format", 133 },
         { "alpha", 134 },
         { "beta", 135 },
-        { nullptr, 0 },
+        { "callback", 136, false },
+        { nullptr, 0, false },
     };
     command_line options(
         argc, argv,
@@ -648,6 +651,9 @@ int main(int argc, char **argv) {
             case 135:
                 beta_specified = true;
                 p.beta = strtof(optarg, nullptr);
+                break;
+            case 136:
+                p.use_callback = true;
                 break;
             case 'A':
                 accumulate_requested = true;
@@ -959,6 +965,11 @@ int main(int argc, char **argv) {
         round_scale("beta", p.beta);
     }
 
+    if (p.use_callback && (mykern->flags & KERN_CONV_ONLY)) {
+        printf("Warning: %s does not support callbacks, disabling.\n", mykern->name);
+        p.use_callback = false;
+    }
+
     if (!p.is_basic_gemm() && !(mykern->flags & KERN_CONV)) {
         printf("Error: Kernel %s does not support convolution problems, aborting.\n", mykern->name);
         return 0;
@@ -972,6 +983,10 @@ int main(int argc, char **argv) {
     // Delegate some checks to GemmProblem.
     if (!p.validate()) {
         return 0;
+    }
+
+    if (p.use_callback) {
+        p.callback_context = CallbackTestContext(p.batches, p.output_height * p.output_width, p.output_channels);
     }
 
     /* TODO: Add something to force it to error out rather than rounding up

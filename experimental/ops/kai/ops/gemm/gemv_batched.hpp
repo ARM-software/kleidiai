@@ -18,6 +18,25 @@ class GemvBatched : public GemmCommon<To, To, Tr> {
 private:
     UniqueGemmCommon<To, To, Tr> _subgemm = nullptr;
 
+    // The user's callback function will expect the CallbackTile to map to the
+    // original coordinates of the batched GEMV rather, than the sub-GEMMs
+    // coordinates. So we translate them back before invoking the user's
+    // callback.
+    static void gemv_callback_translator(const CallbackTile& subgemm_tile, const void* subgemm_context) {
+        const auto* outer_gemv = static_cast<const GemvBatched<To, Tr>*>(subgemm_context);
+
+        for (int64_t i = 0; i < subgemm_tile.height; ++i) {
+            CallbackTile translated_tile = subgemm_tile;
+            translated_tile.base_addr = static_cast<uint8_t*>(subgemm_tile.base_addr)
+                                            + i * subgemm_tile.row_stride_bytes;
+            translated_tile.batch = subgemm_tile.row + i;
+            translated_tile.row = 0;
+            translated_tile.height = 1;
+
+            outer_gemv->_callback(translated_tile, outer_gemv->_callback_context);
+        }
+    }
+
 public:
     GemvBatched(const GemmArgs &args) {
         /* Just create a subgemm with batches->M */
@@ -28,6 +47,7 @@ public:
         _subgemm = gemm<To,To,Tr>(newargs);
     }
 
+
     void set_arrays(const To *A, const int, const int A_batch_stride, const int A_multi_stride,
                     const To *B, const int ldb, const int B_multi_stride,
                           Tr *C, const int, const int C_batch_stride, const int C_multi_stride,
@@ -37,6 +57,14 @@ public:
                              B, ldb, B_multi_stride,
                              C, C_batch_stride, 0, C_multi_stride,
                              bias, bias_multi_stride);
+    }
+
+    void set_callback(IGemmCommon::Callback user_callback, const void* user_context) override {
+        GemmCommon<To, To, Tr>::set_callback(user_callback, user_context);
+
+        IGemmCommon::Callback subgemm_callback = user_callback ? gemv_callback_translator : nullptr;
+        const void* subgemm_context = this;
+        _subgemm->set_callback(subgemm_callback, subgemm_context);
     }
 
     ndrange_t get_window_size() const override {

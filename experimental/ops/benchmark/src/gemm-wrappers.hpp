@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cinttypes>
@@ -804,6 +805,24 @@ public:
 };
 
 
+/// Applies the callback transformation to a reference in its final output type.
+///
+/// @param[in,out] output Reference output matrix.
+/// @param[in] context Dimensions used to compute the coordinate tag.
+template<typename T>
+void transform_reference_output(Matrix<T> &output, const CallbackTestContext &context) {
+    for (int m = 0; m < output.multis; ++m) {
+        for (int b = 0; b < output.batches; ++b) {
+            for (int y = 0; y < output.M; ++y) {
+                auto *row = output.data + m * output.multi_stride + b * output.batch_stride + y * output.stride;
+                for (int x = 0; x < output.N; ++x) {
+                    row[x] = context.transform_element(row[x], m, b, y, x);
+                }
+            }
+        }
+    }
+}
+
 template<typename T_ref, typename T_test>
 void test_dequantized(GemmProblem *p, int iterations, int nthreads, const char *kernel_name, FILE *dump_in) {
     const int64_t input_hw = p->input_height * p->input_width;
@@ -900,6 +919,7 @@ void test_dequantized(GemmProblem *p, int iterations, int nthreads, const char *
         GemmProblem p2 = *p;
         p2.kernel_filter="";
         p2.fast_mode=0;
+        p2.use_callback=false;
 
         T_ref kern_ref(A_f, B_f, C_fr, bias_f, &p2, nthreads, true);
 #ifdef THREADS
@@ -925,6 +945,9 @@ void test_dequantized(GemmProblem *p, int iterations, int nthreads, const char *
     }
 
     kai::ops::DequantizeFloat scale(A_qp.m_scale * B_qp.m_scale);
+    if (p->use_callback && !dump_in) {
+        transform_reference_output(*C_fr, p->callback_context);
+    }
     std::cout << "Scaling factor is: " << scale.scale << std::endl;
     T_test kern_test(A_q, B_q, C_r, bias_f, scale, p, nthreads, true);
     bool compare_ok = false;
@@ -1113,6 +1136,7 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
         GemmProblem p2 = *p;
         p2.kernel_filter="";
         p2.fast_mode=0;
+        p2.use_callback=false;
 
         T_ref kern_ref(A_f, B_f, Cr_f, bias_f, &p2, nthreads, true);
 
@@ -1147,6 +1171,10 @@ void test_quantized(GemmProblem *p, int iterations, int nthreads, const char *ke
         if (p->use_bias) {
             bias_q->Quantize(bias_f, bias_qp);
         }
+    }
+
+    if (p->use_callback && !dump_in) {
+        transform_reference_output(*C_qr, p->callback_context);
     }
 
     T_test kern_test(A_q, B_q, C_q, bias_q, A_qp, B_qp, C_qp, p, nthreads, true);
@@ -1286,9 +1314,15 @@ void test(GemmProblem *p, int iterations, int nthreads, const char *kernel_name,
         test_data.check_max_val(max_val);
     }
 
+    // Apply the same transformation to the reference as the callback applies
+    // to the tested GEMM's output. Dump references already include the callback.
+    if (p->use_callback && !dump_in) {
+        transform_reference_output(*C1, p->callback_context);
+    }
+
     T_test kern_test=TestKernel<legacy, QuantizationType::NONE, false, T_test>::get(A, B, C2, bias, p, nthreads, true);
 
-    bool compare_ok=false;
+    bool compare_ok = false;
 
     for (int it=0; it<iterations; it++) {
         C2->Copy(C);
@@ -1310,13 +1344,18 @@ void test(GemmProblem *p, int iterations, int nthreads, const char *kernel_name,
         }
 
         if (dump_in) {
-            C1->Compare(C2, 0);
+            compare_ok = C1->Compare(C2, 0);
         } else {
             compare_ok = C1->Compare(C2);
         }
+
+        if (p->use_callback && !compare_ok) {
+            return;
+        }
     }
 
-    if (compare_ok && p->dump_file != "") {
+    const bool can_create_dump = compare_ok && !dump_in && p->dump_file != "";
+    if (can_create_dump) {
         FILE *fp = write_dump(p, p->dump_file.c_str());
 
         A->dump_out(fp);

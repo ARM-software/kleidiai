@@ -13,7 +13,7 @@
 #include "kai/ops/gemm/kai_ops.hpp"
 #include "gemm_lib.hpp"
 
-#define MAGIC 0x123456789abc0003
+#define MAGIC 0x123456789abc0004
 
 struct problem_dump {
     int64_t magic;
@@ -38,6 +38,7 @@ struct problem_dump {
     bool use_bias;
     float alpha;
     float beta;
+    bool use_callback;
 };
 
 FILE *write_dump(const GemmProblem *p, const char *filename) {
@@ -72,6 +73,7 @@ FILE *write_dump(const GemmProblem *p, const char *filename) {
     pd.use_bias = p->use_bias;
     pd.alpha = p->alpha;
     pd.beta = p->beta;
+    pd.use_callback = p->use_callback;
 
     fwrite(&pd, sizeof(problem_dump), 1, fp);
 
@@ -120,6 +122,7 @@ FILE *read_dump(GemmProblem *p, const char *filename) {
     p->use_bias = pd.use_bias;
     p->alpha = pd.alpha;
     p->beta = pd.beta;
+    p->use_callback = pd.use_callback;
 
 #ifndef SILENT
     const char *output_mode = p->use_bias ? "bias" : (p->beta != 0.0f ? "accumulate" : "no bias/accumulate");
@@ -131,6 +134,7 @@ FILE *read_dump(GemmProblem *p, const char *filename) {
             p->output_height, p->output_width, p->input_channels, p->output_channels);
     printf (" Input: %" PRId64 "x%" PRId64 ", padding %" PRId64 "x%" PRId64 ", groups %" PRId64 ", batches %" PRId64 ", multis %" PRId64 ", %s\n",
             p->input_height, p->input_width, p->padding_top, p->padding_left, p->groups, p->batches, p->multis, output_mode);
+    printf (" Callback: %s\n", p->use_callback ? "enabled" : "disabled");
     printf ("===============================================================================\n");
 #endif
 

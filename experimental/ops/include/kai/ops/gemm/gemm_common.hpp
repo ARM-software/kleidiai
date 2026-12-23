@@ -16,6 +16,7 @@ namespace kai {
 namespace ops {
 // Avoid circular dependency with kai_ops.hpp
 struct GemmConfig;
+struct CallbackTile;
 
 // Abstract class for the GEMM/GEMV functions.
 //
@@ -29,6 +30,18 @@ struct GemmConfig;
 class IGemmCommon
 {
 public:
+    /* Signature of a callback function, which can perform arbitrary
+     * post-processing on completed block of a matrix multiplication.
+     * Can be optionally set by GemmCommon::set_callback().
+     *
+     * The Callback is applied after the library completes all its configured
+     * operations on the tile (i.e, accumulation, bias, and activation).
+     *
+     * tile     describes region to operate on.
+     * context  pointer to any additional data the Callback needs.
+     */
+    using Callback = void (*)(const CallbackTile &tile, const void *context);
+
     /* Pass in the pointers to the arrays to be operated on and their
      * strides.  This "generic" version uses void *s, the preferred version
      * is the one provided by templated GemmCommon (below) which takes
@@ -153,6 +166,12 @@ public:
     {
     }
 
+    /*** Callback interface (optional) ***/
+    /* Set a callback function pointer and a pointer to its context */
+    virtual void set_callback(Callback, const void *)
+    {
+    }
+
     /*** Introspection interface ***/
     /* Get the configuration of this GEMM */
     virtual GemmConfig get_config() = 0;
@@ -173,6 +192,8 @@ class GemmCommon : public IGemmCommon
 {
 protected:
     GemmArrays<To, Tw, Tr> _gemm_arrays{};
+    Callback               _callback = nullptr;
+    const void            *_callback_context = nullptr;
 
 public:
     void set_gemm_arrays(GemmArrays<To, Tw, Tr> &ga)
@@ -281,6 +302,17 @@ public:
         // This must be overridden in the derived class to be used
         assert(0);
     }
+
+    /*** Callback interface
+     * @param [in] callback a pointer to a user-defined function that performs some computation on a CallbackTile
+     * @param [in] context  a pointer to any additional data that the callback function needs (pass nullptr if none)
+     */
+    void set_callback(Callback callback, const void* context) override
+    {
+        _callback = callback;
+        _callback_context = context;
+    }
+
 };
 }  // namespace ops
 }  // namespace kai

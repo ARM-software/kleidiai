@@ -660,6 +660,20 @@ public:
 #endif
                             strat, ka, c_panel, _os, last_pass ? _args._act : Activation(), start_x);
 
+                        if (last_pass && this->_callback != nullptr) {
+                            CallbackTile tile;
+                            tile.base_addr = static_cast<void*>(ka.dst);
+                            tile.multi = multi;
+                            tile.batch = batch;
+                            tile.row = start_row;
+                            tile.col = start_x;
+                            tile.height = ka.M;
+                            tile.width = ka.N;
+                            tile.row_stride_bytes = ka.dst_stride;
+
+                            this->_callback(tile, this->_callback_context);
+                        }
+
                         /* Increment to the next block */
                         start_row += strategy::out_height();
                         if (start_row >= _args._Msize) {
@@ -768,6 +782,20 @@ public:
                             prof,
 #endif
                                 strat, ka, c_panel, _os, last_pass ? _args._act : Activation(), x0);
+
+                            if (last_pass && this->_callback != nullptr) {
+                                CallbackTile tile;
+                                tile.base_addr = static_cast<void*>(ka.dst);
+                                tile.multi = multi;
+                                tile.batch = batch;
+                                tile.row = first_m;
+                                tile.col = x0;
+                                tile.height = ka.M;
+                                tile.width = ka.N;
+                                tile.row_stride_bytes = ka.dst_stride;
+
+                                this->_callback(tile, this->_callback_context);
+                            }
                         }
                     }
                 }

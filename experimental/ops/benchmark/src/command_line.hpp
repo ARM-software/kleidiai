@@ -10,12 +10,16 @@
 #include <string>
 
 // Reads benchmark options without platform-specific getopt APIs. A colon in
-// short_options marks a required argument; all long options require arguments.
+// short_options marks a required argument; long options specify this explicitly.
 class command_line {
 public:
     struct long_option {
+        long_option(const char *name, int code, bool requires_argument = true)
+            : name(name), code(code), requires_argument(requires_argument) {}
+
         const char *name;
         int code;
+        bool requires_argument;
     };
 
     command_line(int argc, char **argv, const char *short_options, const long_option *long_options)
@@ -90,7 +94,11 @@ private:
         if (ambiguous) {
             return fail(std::string("Ambiguous option: --") + name);
         }
-        if (equals) {
+        if (!selected->requires_argument) {
+            if (equals) {
+                return fail(std::string("Unexpected argument for --") + selected->name);
+            }
+        } else if (equals) {
             argument_ = equals + 1;
         } else if (index_ < argc_) {
             argument_ = argv_[index_++];

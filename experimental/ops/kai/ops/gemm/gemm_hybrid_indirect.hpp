@@ -426,6 +426,20 @@ public:
                     prof,
 #endif
                     strat, ka, multi, n0, std::integral_constant<bool, SeparateQuantize>{});
+
+                if (last_pass && this->_callback != nullptr) {
+                    CallbackTile tile;
+                    tile.base_addr = static_cast<void*>(ka.dst);
+                    tile.multi = multi;
+                    tile.batch = batch;
+                    tile.row = m_start;
+                    tile.col = n0;
+                    tile.height = ka.M;
+                    tile.width = ka.N;
+                    tile.row_stride_bytes = ka.dst_stride;
+
+                    this->_callback(tile, this->_callback_context);
+                }
             } while (process_all_rows ? p.next_dim1() : p.next_dim0());
         }
     }

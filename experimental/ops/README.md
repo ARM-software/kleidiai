@@ -82,6 +82,18 @@ otherwise `0.0f`.
 Where beta functions as an accumulation indicator only, it should be set to
 `1.0f` for accumulation or `0.0f` for no accumulation.
 
+## Callback
+
+The `--callback` option enables a post-processing callback for GEMM and
+GEMM-based convolution problems, including quantised variants, in check and
+benchmark modes. Depthwise and Winograd kernels do not yet support callbacks.
+
+The callback scales each completed output element by 0.5, adds 1, adds a tag
+derived from its coordinates, and saturates to the output data type's lowest and
+highest finite values. Integer results are truncated towards zero after
+saturation. When run with `-c`, the reference result receives the same
+transformation after conversion to the output data type.
+
 ## Other restrictions
 
 Degenerate cases are not supported, including

@@ -66,6 +66,22 @@ private:
 
     kai::ops::barrier barrier;
 
+    /// Post-processes a completed tile using its supplied coordinates and stride.
+    ///
+    /// @param[in] tile descriptor of the completed output region to modify.
+    /// @param[in] context pointer to the dimensions used to compute the tag.
+    static void postprocess_tile_callback(const kai::ops::CallbackTile &tile, const void *context) {
+        const auto &ctx = *static_cast<const CallbackTestContext *>(context);
+
+        for (int64_t y = 0; y < tile.height; ++y) {
+            auto *row = reinterpret_cast<Tret *>(static_cast<uint8_t *>(tile.base_addr) + y * tile.row_stride_bytes);
+
+            for (int64_t x = 0; x < tile.width; ++x) {
+                row[x] = ctx.transform_element(row[x], tile.multi, tile.batch, tile.row + y, tile.col + x);
+            }
+        }
+    }
+
 public:
     static int get_m_block() { return 1; }
     static int get_n_block() { return 1; }
@@ -272,6 +288,10 @@ public:
               GemmProblem *p, unsigned int nthreads, int do_init, Tlop zeropt)
     {
         auto my_cfg = gemm->get_config();
+
+        if (p->use_callback) {
+            gemm->set_callback(postprocess_tile_callback, &p->callback_context);
+        }
 
 #ifndef SILENT
         printf("GEMM configuration: kernel=%s inner_block=%u outer_block=%u weight_format=%x\n", my_cfg.filter.c_str(), my_cfg.inner_block_size, my_cfg.outer_block_size, static_cast<uint32_t>(my_cfg.weight_format));

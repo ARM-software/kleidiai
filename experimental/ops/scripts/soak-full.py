@@ -101,7 +101,7 @@ STORED_DUMP_OPTIONS_WITH_VALUE = {
 
 # Flags already encoded in the binary dump.
 # Keep -f out of this set: it affects dumped data, but also selects replay work.
-STORED_DUMP_FLAGS = {"-b"}
+STORED_DUMP_FLAGS = {"-b", "--callback"}
 
 # Options used only to query/create/read dumps, not replayed from sidecar data.
 DUMP_CREATION_ONLY_OPTIONS_WITH_VALUE = {"-O", "-o", "-F"}
@@ -493,8 +493,12 @@ class testcase(object):
         self.act = random.choice(["", "-a relu", "-a relu6", "-a relu7"])
         self.fast = random.choice(["", "-f"])
         self.fixed_format = random.choice(["", "-P"])
+        self.callback = random.choice(["", "--callback"])
 
-        self.extra_args = f"{self.extra_args} {self.threads} {self.bias} {self.alpha} {self.beta} {self.act} {self.fast} {self.fixed_format} {self.cpu}"
+        self.extra_args = (
+            f"{self.extra_args} {self.threads} {self.bias} {self.alpha} {self.beta} "
+            f"{self.act} {self.fast} {self.fixed_format} {self.callback} {self.cpu}"
+        )
 
         if self.conv:
             self.ID = random.randrange(1, 2**31)

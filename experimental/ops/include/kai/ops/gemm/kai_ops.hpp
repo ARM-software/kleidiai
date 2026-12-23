@@ -9,7 +9,7 @@
 #include "kai/ops/gemm/kai_ops_local.hpp"
 #include "kai/ops/gemm/gemm_common.hpp"
 #include <cstring>
-#include <limits>
+#include <cstdint>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -95,6 +95,24 @@ struct Activation
     Activation(Type type = Type::None, float p1 = 0.0f, float p2 = 0.0f) : type(type), param1(p1), param2(p2)
     {
     }
+};
+
+/* A CallbackTile describes a region of a buffer that holds the completed
+ * block of a matrix multiplication, after applying any configured accumulation,
+ * activation, and bias.
+ *
+ * This is an argument used by GemmCommon::Callback to perform arbitrary
+ * post-processing on the result.
+ */
+struct CallbackTile {
+    void    *base_addr        {};
+    int64_t  multi            {};
+    int64_t  batch            {};
+    int64_t  row              {};
+    int64_t  col              {};
+    int64_t  height           {};
+    int64_t  width            {};
+    int64_t  row_stride_bytes {};
 };
 
 struct GemmArgs

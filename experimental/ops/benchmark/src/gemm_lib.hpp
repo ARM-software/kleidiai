@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,7 @@
 
 #include "kai/ops/gemm/kai_ops.hpp"
 #include "kai/ops/bfloat.hpp"
+#include "kai/ops/float16.hpp"
 
 // Various other useful functions
 
@@ -324,6 +326,54 @@ struct WinogradProblem {
   std::string output_transform_filter = {};
 };
 
+// Used to test the callback mechanism. Creates a hash of the elements value and
+// coordinate to verify that the callback likely visited each element once, and
+// handled it correctly.
+class CallbackTestContext {
+public:
+    CallbackTestContext(int64_t nbatches, int64_t nrows, int64_t ncols)
+        : batches_(nbatches),
+          padded_rows_(std::max<int64_t>(nrows, nbatches)),
+          columns_(ncols) {}
+
+    CallbackTestContext() = default;
+
+    template<typename T>
+    T transform_element(T value, int64_t multi, int64_t batch, int64_t row, int64_t col) const {
+        // Double preserves the bounds of 32-bit integer outputs exactly.
+        using TransformType = typename std::conditional<std::is_integral<T>::value, double, float>::type;
+        const TransformType transformed = (static_cast<TransformType>(value) * 0.5f + 1.0f) +
+                                         static_cast<TransformType>(padded_index(multi, batch, row, col));
+
+        TransformType max_value = static_cast<TransformType>(std::numeric_limits<T>::max());
+        // These types do not have std::numeric_limits specializations.
+        if (std::is_same<T, __fp16>::value) {
+            max_value = 65504.0f;
+        } else if (std::is_same<T, bfloat16>::value) {
+            max_value = std::ldexp(255.0f, 120);
+        }
+        const TransformType min_value = std::is_integral<T>::value ?
+            static_cast<TransformType>(std::numeric_limits<T>::lowest()) : -max_value;
+
+        if (transformed > max_value) {
+            return static_cast<T>(max_value);
+        }
+        if (transformed < min_value) {
+            return static_cast<T>(min_value);
+        }
+        return static_cast<T>(transformed);
+    }
+
+private:
+    uint64_t padded_index(int64_t multi, int64_t batch, int64_t row, int64_t col) const {
+        return col + columns_ * (row + padded_rows_ * (batch + batches_ * static_cast<uint64_t>(multi)));
+    }
+
+    int64_t batches_ = 0;
+    int64_t padded_rows_ = 0;
+    int64_t columns_ = 0;
+};
+
 struct GemmProblem {
     // Default parameters are set such that you can get a pure "GEMM" problem by setting:
     //  input_width=output_width=M, input_channels=K, output_channels=N
@@ -365,6 +415,8 @@ struct GemmProblem {
     // Activate the input before handing it to the layer: this can enable some
     // optimisations.
     bool                  after_relu = false;
+    bool                  use_callback = false;
+    CallbackTestContext   callback_context;
     // bias note: this flag just tells the infrastructure whether to
     // generate the bias.  Kernels apply any bias they are given and ignore
     // this flag.
