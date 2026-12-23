@@ -13,9 +13,11 @@
 #include <tuple>
 
 #include "test/common/assert.hpp"
+#include "test/common/bfloat16.hpp"
 #include "test/common/buffer.hpp"
 #include "test/common/data_type.hpp"
 #include "test/common/float16.hpp"
+#include "test/common/int4.hpp"
 #include "test/common/memory.hpp"
 #include "test/nextgen/common/shape.hpp"
 
@@ -56,6 +58,16 @@ CastFn make_cast(DataType src_dtype, DataType dst_dtype) {
         return cast<Float16, float>;
     } else if (dtypes == std::make_tuple(DataType::I8, DataType::FP32)) {
         return cast<int8_t, float>;
+    } else if (dtypes == std::make_tuple(DataType::BF16, DataType::FP32)) {
+        return cast<BFloat16<>, float>;
+    } else if (dtypes == std::make_tuple(DataType::U8, DataType::I32)) {
+        return cast<uint8_t, int32_t>;
+    } else if (dtypes == std::make_tuple(DataType::I8, DataType::I32)) {
+        return cast<int8_t, int32_t>;
+    } else if (dtypes == std::make_tuple(DataType::U4, DataType::I32)) {
+        return cast<UInt4, int32_t>;
+    } else if (dtypes == std::make_tuple(DataType::I4, DataType::I32)) {
+        return cast<Int4, int32_t>;
     } else {
         KAI_TEST_ERROR("Unsupported data types.");
     }

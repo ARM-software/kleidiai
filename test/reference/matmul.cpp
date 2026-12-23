@@ -22,6 +22,7 @@
 #include "test/common/memory.hpp"
 #include "test/common/round.hpp"
 #include "test/reference/binary_elementwise.hpp"
+#include "test/reference/cast.hpp"
 #include "test/reference/pack.hpp"
 #include "test/reference/reduce.hpp"
 #include "test/reference/transpose.hpp"
@@ -62,6 +63,15 @@ Buffer matmul_any_type(
     size_t m, size_t n, size_t k,                        // Problem shape
     const Stride& lhs_stride, const Stride& rhs_stride   // Input buffer traversal
 ) {
+    Buffer lhs_values;
+    Buffer rhs_values;
+    if constexpr (!std::is_same_v<In, Acc>) {
+        lhs_values = cast<Acc, In>(lhs, m * k);
+        rhs_values = cast<Acc, In>(rhs, k * n);
+        lhs = lhs_values.data();
+        rhs = rhs_values.data();
+    }
+
     Buffer dst(m * n * size_in_bits<Out> / 8);
     KAI_ASSUME_ALWAYS(n * size_in_bits<Out> % 8 == 0);
 
@@ -70,9 +80,9 @@ Buffer matmul_any_type(
             Acc acc = bias != nullptr ? static_cast<Acc>(read_array<Bias>(bias, in)) : Acc(0);
 
             for (size_t ik = 0; ik < k; ++ik) {
-                const auto lhs_value = read_array<In>(lhs, lhs_stride(im, ik));
-                const auto rhs_value = read_array<In>(rhs, rhs_stride(in, ik));
-                acc += static_cast<Acc>(lhs_value) * static_cast<Acc>(rhs_value);
+                const auto lhs_value = read_array<Acc>(lhs, lhs_stride(im, ik));
+                const auto rhs_value = read_array<Acc>(rhs, rhs_stride(in, ik));
+                acc += lhs_value * rhs_value;
             }
 
             write_array<Out>(dst.data(), im * n + in, static_cast<Out>(acc));
@@ -339,6 +349,36 @@ Buffer matmul_nt_t_quantized(
     const auto lhs_num_quant_per_row = round_up_division(k, lhs_quant_width);
     const auto rhs_num_quant_per_row = round_up_division(k, rhs_quant_width);
 
+    Buffer lhs_values;
+    if constexpr (!std::is_same_v<LhsData, DstData>) {
+        lhs_values = cast<DstData, LhsData>(lhs_data, m * k);
+        lhs_data = lhs_values.data();
+    }
+
+    Buffer rhs_values;
+    if constexpr (!std::is_same_v<RhsData, DstData>) {
+        rhs_values = cast<DstData, RhsData>(rhs_data, k * n);
+        rhs_data = rhs_values.data();
+    }
+
+    Buffer lhs_scale_values;
+    if constexpr (!std::is_same_v<LhsScale, DstData>) {
+        if (lhs_scales) {
+            lhs_scale_values =
+                cast<DstData, LhsScale>(lhs_scales, round_up_division(m, lhs_quant_height) * lhs_num_quant_per_row);
+            lhs_scales = lhs_scale_values.data();
+        }
+    }
+
+    Buffer rhs_scale_values;
+    if constexpr (!std::is_same_v<RhsScale, DstData>) {
+        if (rhs_scales) {
+            rhs_scale_values =
+                cast<DstData, RhsScale>(rhs_scales, round_up_division(n, rhs_quant_height) * rhs_num_quant_per_row);
+            rhs_scales = rhs_scale_values.data();
+        }
+    }
+
     Buffer dst(m * n * sizeof(DstData));
 
     for (size_t row = 0; row < m; ++row) {
@@ -348,26 +388,24 @@ Buffer matmul_nt_t_quantized(
             for (size_t i = 0; i < k; ++i) {
                 const auto lhs_data_index = row * k + i;
                 const auto lhs_quant_index = (row / lhs_quant_height) * lhs_num_quant_per_row + i / lhs_quant_width;
-                const auto lhs_value = read_array<LhsData>(lhs_data, lhs_data_index);
-                const auto lhs_scale = lhs_scales != nullptr ? read_array<LhsScale>(lhs_scales, lhs_quant_index)
-                                                             : static_cast<LhsScale>(1);
+                const auto lhs_value = read_array<DstData>(lhs_data, lhs_data_index);
+                const auto lhs_scale =
+                    lhs_scales != nullptr ? read_array<DstData>(lhs_scales, lhs_quant_index) : static_cast<DstData>(1);
                 const auto lhs_zero_point = lhs_zero_points != nullptr
                     ? read_array<LhsZeroPoint>(lhs_zero_points, lhs_quant_index)
                     : static_cast<LhsZeroPoint>(0);
 
                 const auto rhs_data_index = col * k + i;
                 const auto rhs_quant_index = (col / rhs_quant_height) * rhs_num_quant_per_row + i / rhs_quant_width;
-                const auto rhs_value = read_array<RhsData>(rhs_data, rhs_data_index);
-                const auto rhs_scale = rhs_scales != nullptr ? read_array<RhsScale>(rhs_scales, rhs_quant_index)
-                                                             : static_cast<RhsScale>(1);
+                const auto rhs_value = read_array<DstData>(rhs_data, rhs_data_index);
+                const auto rhs_scale =
+                    rhs_scales != nullptr ? read_array<DstData>(rhs_scales, rhs_quant_index) : static_cast<DstData>(1);
                 const auto rhs_zero_point = rhs_zero_points != nullptr
                     ? read_array<RhsZeroPoint>(rhs_zero_points, rhs_quant_index)
                     : static_cast<RhsZeroPoint>(0);
 
-                acc += (static_cast<DstData>(lhs_value) - static_cast<DstData>(lhs_zero_point)) *
-                    static_cast<DstData>(lhs_scale) *
-                    (static_cast<DstData>(rhs_value) - static_cast<DstData>(rhs_zero_point)) *
-                    static_cast<DstData>(rhs_scale);
+                acc += (lhs_value - static_cast<DstData>(lhs_zero_point)) * lhs_scale *
+                    (rhs_value - static_cast<DstData>(rhs_zero_point)) * rhs_scale;
             }
 
             if (bias_data != nullptr) {
@@ -459,6 +497,36 @@ Buffer matmul_nt_nt_quantized(
     const auto lhs_num_quant_per_row = round_up_division(k, lhs_quant_width);
     const auto rhs_num_quant_per_row = round_up_division(k, rhs_quant_width);
 
+    Buffer lhs_values;
+    if constexpr (!std::is_same_v<LhsData, DstData>) {
+        lhs_values = cast<DstData, LhsData>(lhs_data, m * k);
+        lhs_data = lhs_values.data();
+    }
+
+    Buffer rhs_values;
+    if constexpr (!std::is_same_v<RhsData, DstData>) {
+        rhs_values = cast<DstData, RhsData>(rhs_data, k * n);
+        rhs_data = rhs_values.data();
+    }
+
+    Buffer lhs_scale_values;
+    if constexpr (!std::is_same_v<LhsScale, DstData>) {
+        if (lhs_scales) {
+            lhs_scale_values =
+                cast<DstData, LhsScale>(lhs_scales, round_up_division(m, lhs_quant_height) * lhs_num_quant_per_row);
+            lhs_scales = lhs_scale_values.data();
+        }
+    }
+
+    Buffer rhs_scale_values;
+    if constexpr (!std::is_same_v<RhsScale, DstData>) {
+        if (rhs_scales) {
+            rhs_scale_values =
+                cast<DstData, RhsScale>(rhs_scales, round_up_division(n, rhs_quant_height) * rhs_num_quant_per_row);
+            rhs_scales = rhs_scale_values.data();
+        }
+    }
+
     Buffer dst(m * n * sizeof(DstData));
 
     for (size_t row = 0; row < m; ++row) {
@@ -468,26 +536,24 @@ Buffer matmul_nt_nt_quantized(
             for (size_t i = 0; i < k; ++i) {
                 const auto lhs_data_index = row * k + i;
                 const auto lhs_quant_index = (row / lhs_quant_height) * lhs_num_quant_per_row + i / lhs_quant_width;
-                const auto lhs_value = read_array<LhsData>(lhs_data, lhs_data_index);
-                const auto lhs_scale = lhs_scales != nullptr ? read_array<LhsScale>(lhs_scales, lhs_quant_index)
-                                                             : static_cast<LhsScale>(1);
+                const auto lhs_value = read_array<DstData>(lhs_data, lhs_data_index);
+                const auto lhs_scale =
+                    lhs_scales != nullptr ? read_array<DstData>(lhs_scales, lhs_quant_index) : static_cast<DstData>(1);
                 const auto lhs_zero_point = lhs_zero_points != nullptr
                     ? read_array<LhsZeroPoint>(lhs_zero_points, lhs_quant_index)
                     : static_cast<LhsZeroPoint>(0);
 
                 const auto rhs_data_index = col + i * n;
                 const auto rhs_quant_index = (col / rhs_quant_height) * rhs_num_quant_per_row + i / rhs_quant_width;
-                const auto rhs_value = read_array<RhsData>(rhs_data, rhs_data_index);
-                const auto rhs_scale = rhs_scales != nullptr ? read_array<RhsScale>(rhs_scales, rhs_quant_index)
-                                                             : static_cast<RhsScale>(1);
+                const auto rhs_value = read_array<DstData>(rhs_data, rhs_data_index);
+                const auto rhs_scale =
+                    rhs_scales != nullptr ? read_array<DstData>(rhs_scales, rhs_quant_index) : static_cast<DstData>(1);
                 const auto rhs_zero_point = rhs_zero_points != nullptr
                     ? read_array<RhsZeroPoint>(rhs_zero_points, rhs_quant_index)
                     : static_cast<RhsZeroPoint>(0);
 
-                acc += (static_cast<DstData>(lhs_value) - static_cast<DstData>(lhs_zero_point)) *
-                    static_cast<DstData>(lhs_scale) *
-                    (static_cast<DstData>(rhs_value) - static_cast<DstData>(rhs_zero_point)) *
-                    static_cast<DstData>(rhs_scale);
+                acc += (lhs_value - static_cast<DstData>(lhs_zero_point)) * lhs_scale *
+                    (rhs_value - static_cast<DstData>(rhs_zero_point)) * rhs_scale;
             }
 
             if (bias_data != nullptr) {
@@ -551,10 +617,34 @@ Buffer matmul_clamp_nt_t(
     const auto lhs_num_quant_per_row = round_up_division(k, lhs_quant_width);
     const auto rhs_num_quant_per_row = round_up_division(k, rhs_quant_width);
 
+    Buffer lhs_values;
+    if constexpr (!std::is_same_v<LhsData, IntAcc>) {
+        lhs_values = cast<IntAcc, LhsData>(lhs_data, m * k);
+        lhs_data = lhs_values.data();
+    }
+
+    Buffer rhs_values;
+    if constexpr (!std::is_same_v<RhsData, IntAcc>) {
+        rhs_values = cast<IntAcc, RhsData>(rhs_data, k * n);
+        rhs_data = rhs_values.data();
+    }
+
+    Buffer lhs_scale_values;
+    if constexpr (!std::is_same_v<LhsScale, DstData>) {
+        lhs_scale_values = cast<DstData, LhsScale>(lhs_scales, m * lhs_num_quant_per_row);
+        lhs_scales = lhs_scale_values.data();
+    }
+
+    Buffer rhs_scale_values;
+    if constexpr (!std::is_same_v<RhsScale, DstData>) {
+        rhs_scale_values = cast<DstData, RhsScale>(rhs_scales, n * rhs_num_quant_per_row);
+        rhs_scales = rhs_scale_values.data();
+    }
+
     Buffer dst(m * n * sizeof(DstData));
 
-    const auto* lhs_scales_ptr = reinterpret_cast<const LhsScale*>(lhs_scales);
-    const auto* rhs_scales_ptr = reinterpret_cast<const RhsScale*>(rhs_scales);
+    const auto* lhs_scales_ptr = reinterpret_cast<const DstData*>(lhs_scales);
+    const auto* rhs_scales_ptr = reinterpret_cast<const DstData*>(rhs_scales);
     const auto* lhs_zero_points_ptr = reinterpret_cast<const LhsZeroPoint*>(lhs_zero_points);
     const auto* rhs_zero_points_ptr = reinterpret_cast<const RhsZeroPoint*>(rhs_zero_points);
     const auto* biases_ptr = reinterpret_cast<const Bias*>(biases);
@@ -565,22 +655,22 @@ Buffer matmul_clamp_nt_t(
             DstData acc = 0;
 
             for (size_t i = 0; i < k; ++i) {
-                const auto lhs_value = read_array<LhsData>(lhs_data, y * k + i);
+                const auto lhs_value = read_array<IntAcc>(lhs_data, y * k + i);
                 const auto lhs_scale = lhs_scales_ptr[y * lhs_num_quant_per_row + i / lhs_quant_width];
                 const auto lhs_zero_point = lhs_zero_points_ptr != nullptr
                     ? lhs_zero_points_ptr[y * lhs_num_quant_per_row + i / lhs_quant_width]
                     : 0;
 
-                const auto rhs_value = read_array<RhsData>(rhs_data, x * k + i);
+                const auto rhs_value = read_array<IntAcc>(rhs_data, x * k + i);
                 const auto rhs_scale = rhs_scales_ptr[x * rhs_num_quant_per_row + i / rhs_quant_width];
                 const auto rhs_zero_point = rhs_zero_points_ptr != nullptr
                     ? rhs_zero_points_ptr[y * rhs_num_quant_per_row + i / rhs_quant_width]
                     : 0;
 
                 acc += static_cast<DstData>(
-                           (static_cast<IntAcc>(lhs_value) - static_cast<IntAcc>(lhs_zero_point)) *
-                           (static_cast<IntAcc>(rhs_value) - static_cast<IntAcc>(rhs_zero_point))) *
-                    static_cast<DstData>(lhs_scale) * static_cast<DstData>(rhs_scale);
+                           (lhs_value - static_cast<IntAcc>(lhs_zero_point)) *
+                           (rhs_value - static_cast<IntAcc>(rhs_zero_point))) *
+                    lhs_scale * rhs_scale;
             }
 
             if (biases_ptr != nullptr) {
@@ -644,10 +734,34 @@ Buffer matmul_clamp_nt_nt(
     const auto lhs_num_quant_per_row = round_up_division(k, lhs_quant_width);
     const auto rhs_num_quant_per_row = round_up_division(k, rhs_quant_width);
 
+    Buffer lhs_values;
+    if constexpr (!std::is_same_v<LhsData, IntAcc>) {
+        lhs_values = cast<IntAcc, LhsData>(lhs_data, m * k);
+        lhs_data = lhs_values.data();
+    }
+
+    Buffer rhs_values;
+    if constexpr (!std::is_same_v<RhsData, IntAcc>) {
+        rhs_values = cast<IntAcc, RhsData>(rhs_data, k * n);
+        rhs_data = rhs_values.data();
+    }
+
+    Buffer lhs_scale_values;
+    if constexpr (!std::is_same_v<LhsScale, DstData>) {
+        lhs_scale_values = cast<DstData, LhsScale>(lhs_scales, m * lhs_num_quant_per_row);
+        lhs_scales = lhs_scale_values.data();
+    }
+
+    Buffer rhs_scale_values;
+    if constexpr (!std::is_same_v<RhsScale, DstData>) {
+        rhs_scale_values = cast<DstData, RhsScale>(rhs_scales, n * rhs_num_quant_per_row);
+        rhs_scales = rhs_scale_values.data();
+    }
+
     Buffer dst(m * n * sizeof(DstData));
 
-    const auto* lhs_scales_ptr = reinterpret_cast<const LhsScale*>(lhs_scales);
-    const auto* rhs_scales_ptr = reinterpret_cast<const RhsScale*>(rhs_scales);
+    const auto* lhs_scales_ptr = reinterpret_cast<const DstData*>(lhs_scales);
+    const auto* rhs_scales_ptr = reinterpret_cast<const DstData*>(rhs_scales);
     const auto* lhs_zero_points_ptr = reinterpret_cast<const LhsZeroPoint*>(lhs_zero_points);
     const auto* rhs_zero_points_ptr = reinterpret_cast<const RhsZeroPoint*>(rhs_zero_points);
     const auto* biases_ptr = reinterpret_cast<const Bias*>(biases);
@@ -658,22 +772,22 @@ Buffer matmul_clamp_nt_nt(
             DstData acc = 0;
 
             for (size_t i = 0; i < k; ++i) {
-                const auto lhs_value = read_array<LhsData>(lhs_data, y * k + i);
+                const auto lhs_value = read_array<IntAcc>(lhs_data, y * k + i);
                 const auto lhs_scale = lhs_scales_ptr[y * lhs_num_quant_per_row + i / lhs_quant_width];
                 const auto lhs_zero_point = lhs_zero_points_ptr != nullptr
                     ? lhs_zero_points_ptr[y * lhs_num_quant_per_row + i / lhs_quant_width]
                     : 0;
 
-                const auto rhs_value = read_array<RhsData>(rhs_data, x + i * n);
+                const auto rhs_value = read_array<IntAcc>(rhs_data, x + i * n);
                 const auto rhs_scale = rhs_scales_ptr[x * rhs_num_quant_per_row + i / rhs_quant_width];
                 const auto rhs_zero_point = rhs_zero_points_ptr != nullptr
                     ? rhs_zero_points_ptr[y * rhs_num_quant_per_row + i / rhs_quant_width]
                     : 0;
 
                 acc += static_cast<DstData>(
-                           (static_cast<IntAcc>(lhs_value) - static_cast<IntAcc>(lhs_zero_point)) *
-                           (static_cast<IntAcc>(rhs_value) - static_cast<IntAcc>(rhs_zero_point))) *
-                    static_cast<DstData>(lhs_scale) * static_cast<DstData>(rhs_scale);
+                           (lhs_value - static_cast<IntAcc>(lhs_zero_point)) *
+                           (rhs_value - static_cast<IntAcc>(rhs_zero_point))) *
+                    lhs_scale * rhs_scale;
             }
 
             if (biases_ptr != nullptr) {

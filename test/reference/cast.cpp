@@ -14,6 +14,8 @@
 #include "test/common/buffer.hpp"
 #include "test/common/data_type.hpp"
 #include "test/common/float16.hpp"
+#include "test/common/int2.hpp"
+#include "test/common/int4.hpp"
 #include "test/common/memory.hpp"
 #include "test/common/round.hpp"
 
@@ -60,7 +62,13 @@ template Buffer cast<BFloat16<true>, float>(const void* src, size_t length);
 template Buffer cast<float, Float16>(const void* src, size_t length);
 template Buffer cast<float, BFloat16<false>>(const void* src, size_t length);
 template Buffer cast<float, BFloat16<true>>(const void* src, size_t length);
+template Buffer cast<float, Int2>(const void* src, size_t length);
+template Buffer cast<float, Int4>(const void* src, size_t length);
+template Buffer cast<float, int8_t>(const void* src, size_t length);
 template Buffer cast<float, int32_t>(const void* src, size_t length);
+template Buffer cast<int32_t, Int2>(const void* src, size_t length);
+template Buffer cast<int32_t, Int4>(const void* src, size_t length);
+template Buffer cast<int32_t, int8_t>(const void* src, size_t length);
 
 Buffer cast(const void* src, kai::test::DataType src_dt, DataType dst_dt, size_t height, size_t width) {
     const auto length = height * width;

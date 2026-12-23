@@ -19,6 +19,7 @@
 #include "test/common/math.hpp"
 #include "test/common/memory.hpp"
 #include "test/common/span.hpp"
+#include "test/nextgen/reference/cast.hpp"
 
 namespace kai::test {
 
@@ -27,20 +28,33 @@ namespace {
 template <typename Lhs, typename Rhs, typename Acc>
 [[nodiscard]] Buffer matmul_nt_t(
     size_t shape_m, size_t shape_n, size_t shape_k, Span<const std::byte> lhs, Span<const std::byte> rhs) {
-    Buffer dst(shape_m * array_size_in_bytes<Acc>(shape_n), 0);
-    const size_t lhs_stride = array_size_in_bytes<Lhs>(shape_k);
-    const size_t rhs_stride = array_size_in_bytes<Rhs>(shape_k);
+    using AccType = typename Acc::type;
+
+    Buffer lhs_values;
+    Buffer rhs_values;
+    if constexpr (Lhs::dtype != Acc::dtype) {
+        lhs_values = make_cast(Lhs::dtype, Acc::dtype)({shape_m, shape_k}, lhs);
+        lhs = lhs_values.view();
+    }
+    if constexpr (Rhs::dtype != Acc::dtype) {
+        rhs_values = make_cast(Rhs::dtype, Acc::dtype)({shape_n, shape_k}, rhs);
+        rhs = rhs_values.view();
+    }
+
+    Buffer dst(shape_m * array_size_in_bytes<AccType>(shape_n), 0);
+    const size_t lhs_stride = array_size_in_bytes<AccType>(shape_k);
+    const size_t rhs_stride = array_size_in_bytes<AccType>(shape_k);
     for (size_t row = 0; row < shape_m; ++row) {
         const auto lhs_row = lhs.subspan(row * lhs_stride, lhs_stride);
         for (size_t col = 0; col < shape_n; ++col) {
             const auto rhs_row = rhs.subspan(col * rhs_stride, rhs_stride);
-            Acc acc = static_cast<Acc>(0);
+            AccType acc = static_cast<AccType>(0);
             for (size_t depth = 0; depth < shape_k; ++depth) {
-                const Acc lhs_value = static_cast<Acc>(read_array<Lhs>(lhs_row.data(), depth));
-                const Acc rhs_value = static_cast<Acc>(read_array<Rhs>(rhs_row.data(), depth));
+                const AccType lhs_value = read_array<AccType>(lhs_row.data(), depth);
+                const AccType rhs_value = read_array<AccType>(rhs_row.data(), depth);
                 acc = multiply_accumulate(lhs_value, rhs_value, acc);
             }
-            write_2d<Acc>(dst.view(), shape_n, row, col, acc);
+            write_2d<AccType>(dst.view(), shape_n, row, col, acc);
         }
     }
     return dst;
@@ -76,7 +90,7 @@ template <typename Lhs, typename Rhs, typename Acc>
         Lhs::dtype,
         Rhs::dtype,
         Acc::dtype,
-        &matmul_nt_t<typename Lhs::type, typename Rhs::type, typename Acc::type>,
+        &matmul_nt_t<Lhs, Rhs, Acc>,
     };
 }
 
