@@ -453,7 +453,7 @@ set(KLEIDIAI_FILES_NEON_FP8_ASM
 
 set(KLEIDIAI_FILES_NEON_FP8
     ${KLEIDIAI_FILES_NEON_FP8_ASM}
-    kai/ukernels/matmul/pack/kai_lhs_pack_f8dxp_f32_neon.c
+    kai/ukernels/matmul/pack/kai_matmul_pack_lhs_mxk_qsf8dxp4vsx4sf32_f32_sme.c
     kai/ukernels/matmul/pack/kai_rhs_pack_nxk_f8dxp_f32_f32_neon.c
 )
 

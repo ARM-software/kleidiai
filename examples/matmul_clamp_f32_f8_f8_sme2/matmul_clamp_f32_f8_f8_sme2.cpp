@@ -1,5 +1,6 @@
 //
 // SPDX-FileCopyrightText: Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2026 Fujitsu Limited
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -24,8 +25,9 @@
 #include <vector>
 
 #include "kai/kai_common.h"
+#include "kai/ukernels/matmul/kai_matmul_pack_lhs.h"
+#include "kai/ukernels/matmul/kai_matmul_pack_lhs_types.h"
 #include "kai/ukernels/matmul/matmul_clamp_f32_f8p_f8p/kai_matmul_clamp_f32_f8p1vlx4_f8p1vlx4sb_2vlx2vl_sme2_mopa.h"
-#include "kai/ukernels/matmul/pack/kai_lhs_pack_f8dxp_f32_neon.h"
 #include "kai/ukernels/matmul/pack/kai_rhs_pack_nxk_f8dxp_f32_f32_neon.h"
 
 // ----------------------- Common helpers -----------------------
@@ -404,15 +406,33 @@ int main(void) {
         gemm_f32_reference(m, n, k, lhs, rhs, biases, min_value, max_value, dst_f32);
 
         // ------------------------------- LHS PACKING ----------------------------------------
-        const size_t lhs_packed_size = kai_get_lhs_packed_size_lhs_pack_f8dxp_f32_neon(m, k, mr, kr, sr);
-        const size_t lhs_packed_offset = kai_get_lhs_packed_offset_lhs_pack_f8dxp_f32_neon(0, k, mr, kr, sr);
+        const kai_matmul_pack_lhs_uker_api lhs_pack_api = kai_matmul_pack_lhs_mxk_qsf8dxp4vsx4sf32_f32_sme();
+
+        kai_matmul_pack_lhs_uker_config lhs_pack_config{};
+        lhs_pack_config.format.f8_mode = f8_mode;
+
+        // The packed LHS block height must match the mr of the matmul micro-kernel.
+        KAI_ASSERT_ALWAYS(lhs_pack_api.get_step(&lhs_pack_config).m == mr);
+
+        const kai_matmul_pack_lhs_uker_lhs_dim_args lhs_shape = {static_cast<size_t>(m), static_cast<size_t>(k)};
+        const kai_matmul_pack_lhs_uker_lhs_packed_dim_args lhs_packed_shape = {
+            static_cast<size_t>(m), static_cast<size_t>(k)};
+        const kai_matmul_pack_lhs_uker_lhs_packed_stride_args lhs_packed_stride =
+            lhs_pack_api.get_lhs_packed_stride(&lhs_pack_config, &lhs_packed_shape);
+        const size_t lhs_packed_size =
+            lhs_pack_api.get_lhs_packed_size(&lhs_pack_config, &lhs_packed_shape, &lhs_packed_stride);
         std::vector<uint8_t> lhs_packed_neon(lhs_packed_size);
 
-        const size_t lhs_row_stride_bytes = k * sizeof(float);
+        kai_matmul_pack_lhs_uker_args lhs_pack_args{};
+        lhs_pack_args.flags = 0;
+        lhs_pack_args.shape = {static_cast<size_t>(m), static_cast<size_t>(k)};
+        lhs_pack_args.operand.lhs.ptr = lhs;
+        lhs_pack_args.operand.lhs.stride = lhs_pack_api.get_lhs_stride(&lhs_pack_config, &lhs_shape);
+        lhs_pack_args.operand.lhs_packed.ptr = lhs_packed_neon.data();
+        lhs_pack_args.operand.lhs_packed.stride = lhs_packed_stride;
 
         // Run Advanced SIMD Kernel
-        kai_run_lhs_pack_f8dxp_f32_neon(
-            m, k, mr, kr, sr, 0, lhs, lhs_row_stride_bytes, lhs_packed_neon.data() + lhs_packed_offset, f8_mode);
+        lhs_pack_api.run(&lhs_pack_config, &lhs_pack_args);
 
         check_fpmr(fpmr_original);
 

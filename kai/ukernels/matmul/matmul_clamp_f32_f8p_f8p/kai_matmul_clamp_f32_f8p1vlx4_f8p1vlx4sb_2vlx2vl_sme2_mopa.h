@@ -16,7 +16,7 @@ extern "C" {
 
 /// Micro-kernel dependencies
 ///
-/// -# kai_lhs_pack_f8dxp_f32_neon to pack the LHS matrix.
+/// -# kai_matmul_pack_lhs_mxk_qsf8dxp4vsx4sf32_f32_sme to pack the LHS matrix.
 /// -# kai_rhs_pack_nxk_f8dxp_f32_f32_neon to pack the RHS matrix.
 
 /// Gets m step value.

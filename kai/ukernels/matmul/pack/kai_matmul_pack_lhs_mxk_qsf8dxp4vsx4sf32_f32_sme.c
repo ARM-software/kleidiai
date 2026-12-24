@@ -1,13 +1,13 @@
 //
 // SPDX-FileCopyrightText: Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2026 Fujitsu Limited
 //
 // SPDX-License-Identifier: Apache-2.0
 //
-#include "kai_lhs_pack_f8dxp_f32_neon.h"
 
-#if (!defined(__aarch64__) && !defined(_M_ARM64))
-#error "kai_run_lhs_pack_f8dxp_f32_neon requires AArch64"
-#endif
+#if !defined(__aarch64__) && !defined(_M_ARM64)
+#error This file must be compiled for AArch64.
+#else  // Architectural features check.
 
 #include <arm_neon.h>
 #include <math.h>
@@ -17,34 +17,27 @@
 
 #include "kai/kai_common.h"
 #include "kai/ukernels/kai_types.h"
+#include "kai/ukernels/matmul/kai_matmul_pack_lhs.h"
+#include "kai/ukernels/matmul/kai_matmul_pack_lhs_types.h"
+
+enum {
+    MR_VSCALE = 4,
+};
 
 static const size_t scale_size_bytes = sizeof(float);
 static const size_t kai_kr = 4;
 static const size_t kai_sr = 1;
+
+static size_t get_mr(void) {
+    return MR_VSCALE * kai_get_sme_vscale();
+}
 
 static inline size_t kai_lhs_packed_stride(size_t k, size_t mr, size_t kr, size_t sr) {
     KAI_ASSUME((kr % sr) == 0);
     return mr * (kai_roundup(k, kr) * sizeof(uint8_t) + scale_size_bytes);
 }
 
-size_t kai_get_m_step_lhs_pack_f8dxp_f32_neon(size_t mr) {
-    return mr;
-}
-
-size_t kai_get_lhs_offset_lhs_pack_f8dxp_f32_neon(size_t m_idx, size_t lhs_row_stride) {
-    return m_idx * lhs_row_stride;
-}
-
-size_t kai_get_lhs_packed_offset_lhs_pack_f8dxp_f32_neon(size_t m_idx, size_t k, size_t mr, size_t kr, size_t sr) {
-    return (m_idx / mr) * kai_lhs_packed_stride(k, mr, kr, sr);
-}
-
-size_t kai_get_lhs_packed_size_lhs_pack_f8dxp_f32_neon(size_t m, size_t k, size_t mr, size_t kr, size_t sr) {
-    const size_t num_rows = kai_roundup(m, mr) / mr;
-    return num_rows * kai_lhs_packed_stride(k, mr, kr, sr);
-}
-
-void kai_run_lhs_pack_f8dxp_f32_neon(
+static void pack_lhs(
     size_t m, size_t k, size_t mr, size_t kr, size_t sr, size_t m_idx_start, const float* restrict lhs,
     size_t lhs_row_stride, void* restrict lhs_packed, enum kai_f8_mode mode) {
     KAI_ASSUME((kr % sr) == 0);
@@ -98,14 +91,11 @@ void kai_run_lhs_pack_f8dxp_f32_neon(
         const size_t m_block_row = ((m_idx_start + row_idx) % mr);
         uint8_t* dst_ptr = dst_block_ptr + (m_block_row * k_block_len * sizeof(uint8_t));
 
-        if (max_abs == 0.0F) {
-            memset(dst_ptr, 0, k_block_len * num_k_blocks_padded);
-            continue;
-        }
-
         for (size_t block_idx = 0; block_idx < num_k_blocks_padded; ++block_idx) {
             const size_t k_base = block_idx * k_block_len;
-            if ((k_base + k_block_len) <= k) {
+            if (max_abs == 0.0F) {
+                memset(dst_ptr, 0, k_block_len);
+            } else if ((k_base + k_block_len) <= k) {
                 kai_convert_f8_f32_neon(src_ptr + k_base, dst_ptr, fpmr, k_block_len, inv_scale);
             } else {
                 float tmp[k_block_len];
@@ -135,3 +125,102 @@ void kai_run_lhs_pack_f8dxp_f32_neon(
 
     kai_write_fpmr_raw(fpmr_original);
 }
+
+static struct kai_matmul_pack_lhs_uker_dim_args get_step(const struct kai_matmul_pack_lhs_uker_config* config) {
+    KAI_UNUSED(config);
+
+    const struct kai_matmul_pack_lhs_uker_dim_args step = {
+        .m = get_mr(),
+        .k = 0,
+    };
+
+    return step;
+}
+
+static struct kai_matmul_pack_lhs_uker_lhs_stride_args get_lhs_stride(
+    const struct kai_matmul_pack_lhs_uker_config* config, const struct kai_matmul_pack_lhs_uker_lhs_dim_args* shape) {
+    KAI_UNUSED(config);
+
+    const struct kai_matmul_pack_lhs_uker_lhs_stride_args stride = {
+        .m = shape->k * sizeof(float),
+    };
+
+    return stride;
+}
+
+static size_t get_lhs_offset(
+    const struct kai_matmul_pack_lhs_uker_config* config, const struct kai_matmul_pack_lhs_uker_lhs_dim_args* index,
+    const struct kai_matmul_pack_lhs_uker_lhs_stride_args* stride) {
+    KAI_UNUSED(config);
+    KAI_ASSUME(index->m % get_mr() == 0);
+    KAI_ASSUME(index->k == 0);
+
+    return index->m * stride->m;
+}
+
+static struct kai_matmul_pack_lhs_uker_lhs_packed_stride_args get_lhs_packed_stride(
+    const struct kai_matmul_pack_lhs_uker_config* config,
+    const struct kai_matmul_pack_lhs_uker_lhs_packed_dim_args* shape) {
+    KAI_UNUSED(config);
+
+    const struct kai_matmul_pack_lhs_uker_lhs_packed_stride_args stride = {
+        .m = kai_lhs_packed_stride(shape->k, get_mr(), kai_kr, kai_sr),
+    };
+
+    return stride;
+}
+
+static size_t get_lhs_packed_offset(
+    const struct kai_matmul_pack_lhs_uker_config* config,
+    const struct kai_matmul_pack_lhs_uker_lhs_packed_dim_args* index,
+    const struct kai_matmul_pack_lhs_uker_lhs_packed_stride_args* stride) {
+    KAI_UNUSED(config);
+    KAI_ASSUME(index->m % get_mr() == 0);
+    KAI_ASSUME(index->k == 0);
+
+    return (index->m / get_mr()) * stride->m;
+}
+
+static size_t get_lhs_packed_size(
+    const struct kai_matmul_pack_lhs_uker_config* config,
+    const struct kai_matmul_pack_lhs_uker_lhs_packed_dim_args* shape,
+    const struct kai_matmul_pack_lhs_uker_lhs_packed_stride_args* stride) {
+    KAI_UNUSED(config);
+
+    const size_t mr = get_mr();
+    return (kai_roundup(shape->m, mr) / mr) * stride->m;
+}
+
+static void run(
+    const struct kai_matmul_pack_lhs_uker_config* config, const struct kai_matmul_pack_lhs_uker_args* args) {
+    KAI_ASSUME(args->flags == 0);
+
+    const size_t mr = get_mr();
+    const size_t k = args->shape.k;
+
+    // The packing routine derives the packed block stride from the shape.
+    KAI_ASSUME(args->operand.lhs_packed.stride.m == kai_lhs_packed_stride(k, mr, kai_kr, kai_sr));
+
+    pack_lhs(
+        args->shape.m, k, mr, kai_kr, kai_sr, 0, args->operand.lhs.ptr, args->operand.lhs.stride.m,
+        args->operand.lhs_packed.ptr, config->format.f8_mode);
+}
+
+struct kai_matmul_pack_lhs_uker_api kai_matmul_pack_lhs_mxk_qsf8dxp4vsx4sf32_f32_sme(void) {
+    struct kai_matmul_pack_lhs_uker_api api = {
+        .run = run,
+
+        .get_step = get_step,
+
+        .get_lhs_stride = get_lhs_stride,
+        .get_lhs_offset = get_lhs_offset,
+
+        .get_lhs_packed_stride = get_lhs_packed_stride,
+        .get_lhs_packed_offset = get_lhs_packed_offset,
+        .get_lhs_packed_size = get_lhs_packed_size,
+    };
+
+    return api;
+}
+
+#endif  // Architectural features check.

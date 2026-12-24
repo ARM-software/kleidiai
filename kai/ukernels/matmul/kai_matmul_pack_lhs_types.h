@@ -1,5 +1,6 @@
 //
 // SPDX-FileCopyrightText: Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-FileCopyrightText: Copyright 2026 Fujitsu Limited
 //
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -8,6 +9,8 @@
 
 #include <stddef.h>
 #include <stdint.h>
+
+#include "kai/ukernels/kai_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,6 +21,7 @@ struct kai_matmul_pack_lhs_uker_format_config {
     size_t mr;
     size_t kr;
     size_t sr;
+    enum kai_f8_mode f8_mode;  ///< F8 data format. Ignored by micro-kernels without F8 data.
 };
 
 /// Micro-kernel configuration for matrix multiplication LHS packing micro-kernel.

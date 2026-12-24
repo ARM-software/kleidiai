@@ -36,7 +36,6 @@ SCALAR_KERNELS = [
 
 # buildifier: keep sorted
 NEON_KERNELS = [
-    "pack/kai_lhs_pack_f8dxp_f32_neon",
     "pack/kai_lhs_pack_qai8dxp1x8sf32_x8_neon",
     "pack/kai_lhs_pack_qai8dxp4x8sf32_x8_neon",
     "pack/kai_lhs_quant_pack_qai8dxp_bf16_neon",
@@ -72,6 +71,7 @@ NEON_KERNELS_ASM = [
 
 # buildifier: keep sorted
 NEON_KERNELS_NOHDR = [
+    "pack/kai_matmul_pack_lhs_mxk_qsf8dxp4vsx4sf32_f32_sme",
     "pack/kai_matmul_pack_lhs_mxk_qsi8d32p1x4sf16_f32_neon",
     "pack/kai_matmul_pack_lhs_mxk_x16p8x4_x16_neon",
     "pack/kai_matmul_pack_rhs_kxn_qsu2cxp16vsx4sf32bi32_qsu2cx_f32_i32_sme",
