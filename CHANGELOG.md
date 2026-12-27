@@ -14,6 +14,8 @@ KleidiAI follows the [Semantic Versioning](https://semver.org/) specification fo
 
 - New SME2 micro-kernels:
   - Planar INT8 depthwise convolution for 5x5 filters and stride 1, with per-channel floating-point requantization.
+- Testing:
+  - Add hard-coded sanity tests for NextGen reference matmul with FP32, FP16, INT8, and mixed signed/unsigned INT4 inputs.
 - Fixes:
   - Remove obsolete GCC diagnostic pragmas and correct assembly section alignment.
 - Documentation

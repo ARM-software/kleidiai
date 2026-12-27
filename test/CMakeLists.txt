@@ -143,6 +143,7 @@ target_link_libraries(kleidiai_test_framework
 if(MSVC)
     set(KLEIDIAI_FILES_TESTS
         # kai-keep-sorted-begin
+        test/nextgen/tests/reference_matmul_test.cpp
         test/tests/bfloat16_test.cpp
         test/tests/clamp_hard_test.cpp
         test/tests/float16_test.cpp
@@ -162,6 +163,7 @@ else()
         test/nextgen/tests/imatmul_test_next.cpp
         test/nextgen/tests/matmul_test_next.cpp
         test/nextgen/tests/poly_test.cpp
+        test/nextgen/tests/reference_matmul_test.cpp
         test/nextgen/tests/softmax_test.cpp
         test/tests/abi_checker_test.cpp
         test/tests/bfloat16_test.cpp
