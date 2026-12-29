@@ -40,6 +40,8 @@ namespace kai::test {
 
 namespace {
 
+using MatMulShape = LegacyMatMulShape;
+
 // Interface for depthfirst kernel.
 struct DepthwiseDepthfirstKernel {
     std::function<size_t(size_t m, size_t n, size_t k)> get_dst_size;

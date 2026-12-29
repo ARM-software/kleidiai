@@ -65,6 +65,8 @@ namespace kai::test {
 // Ensure static linkage for all functionality local to this test file
 namespace {
 
+using MatMulShape = LegacyMatMulShape;
+
 struct KChunk {
     size_t count;
     size_t length;

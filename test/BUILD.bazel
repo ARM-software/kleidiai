@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+load("@rules_cc//cc:defs.bzl", "cc_test", "compiler_flag")
 load(
     "//:kai_defs.bzl",
     "kai_cpu_bf16",
@@ -15,6 +16,48 @@ load(
 )
 
 package(default_testonly = 1)
+
+bool_flag(
+    name = "enable_lto",
+    build_setting_default = False,
+)
+
+compiler_flag(name = "cxx_compiler")
+
+config_setting(
+    name = "lto_disabled",
+    flag_values = {":enable_lto": "false"},
+)
+
+config_setting(
+    name = "gcc_lto",
+    flag_values = {
+        ":cxx_compiler": "gcc",
+        ":enable_lto": "true",
+    },
+)
+
+config_setting(
+    name = "clang_lto",
+    flag_values = {
+        ":cxx_compiler": "clang",
+        ":enable_lto": "true",
+    },
+)
+
+_LTO_OPTS = select(
+    {
+        ":gcc_lto": ["-flto"],
+        ":clang_lto": ["-flto=thin"],
+        ":lto_disabled": [],
+    },
+    no_match_error = "Test LTO requires a GCC or Clang toolchain with LTO support.",
+)
+
+_LTO_LINKOPTS = _LTO_OPTS + select({
+    ":gcc_lto": ["-Wodr"],
+    "//conditions:default": [],
+})
 
 kai_cxx_library(
     name = "common",
@@ -27,6 +70,7 @@ kai_cxx_library(
     hdrs = glob(
         ["common/*.hpp"],
     ),
+    copts = _LTO_OPTS,
     # compare.cpp requires fp16 and bf16 support
     cpu_uarch = kai_cpu_bf16() + kai_cpu_fp16(),
     textual_hdrs = [
@@ -39,6 +83,7 @@ kai_cxx_library(
     name = "reference",
     srcs = glob(["reference/*.cpp"]),
     hdrs = glob(["reference/*.hpp"]),
+    copts = _LTO_OPTS,
     cpu_uarch = kai_cpu_neon(),
     deps = [
         ":common",
@@ -57,6 +102,7 @@ kai_cxx_library(
         ],
     ),
     hdrs = glob(["nextgen/**/*.hpp"]),
+    copts = _LTO_OPTS,
     cpu_uarch = kai_cpu_neon(),
     deps = [
         ":common",
@@ -73,8 +119,9 @@ cc_test(
     ]) + [
         "nextgen/main.cpp",
     ],
-    copts = kai_cxxopts(kai_cpu_neon()),
+    copts = kai_cxxopts(kai_cpu_neon()) + _LTO_OPTS,
     includes = [],
+    linkopts = _LTO_LINKOPTS,
     linkstatic = True,
     visibility = ["//visibility:public"],
     deps = [
@@ -90,8 +137,9 @@ cc_test(
         test_file,
         "nextgen/main.cpp",
     ],
-    copts = kai_cxxopts(kai_cpu_neon()),
+    copts = kai_cxxopts(kai_cpu_neon()) + _LTO_OPTS,
     includes = [],
+    linkopts = _LTO_LINKOPTS,
     linkstatic = True,
     visibility = ["//visibility:public"],
     deps = [

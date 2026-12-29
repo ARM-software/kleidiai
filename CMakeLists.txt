@@ -37,11 +37,12 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
 include(GNUInstallDirs)
 include(CheckCSourceCompiles)
 
-option(KLEIDIAI_BUILD_TESTS       "Build unit tests."             ON)
-option(KLEIDIAI_BUILD_BENCHMARK   "Build the benchmark tool."     OFF)
-option(KLEIDIAI_ENABLE_CLANG_TIDY "Build with Clang-Tidy checks." OFF)
-option(KLEIDIAI_ERROR_TRAP        "Use trap instead of abort."    OFF)
-option(KLEIDIAI_SEMIHOSTED        "Build executables with semihosting." OFF)
+option(KLEIDIAI_BUILD_TESTS       "Build unit tests."                             ON)
+option(KLEIDIAI_BUILD_BENCHMARK   "Build the benchmark tool."                     OFF)
+option(KLEIDIAI_ENABLE_CLANG_TIDY "Build with Clang-Tidy checks."                 OFF)
+option(KLEIDIAI_ERROR_TRAP        "Use trap instead of abort."                    OFF)
+option(KLEIDIAI_SEMIHOSTED        "Build executables with semihosting."           OFF)
+option(KLEIDIAI_ENABLE_TEST_LTO   "Enable link-time optimization for unit tests." OFF)
 set(KLEIDIAI_SEMIHOSTING_SPECS rdimon.specs CACHE STRING
     "GCC specs file used to link semihosted executables.")
 

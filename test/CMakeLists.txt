@@ -10,6 +10,14 @@ if(KLEIDIAI_SEMIHOSTED)
     message(FATAL_ERROR "Unit tests do not support semihosting. Set KLEIDIAI_BUILD_TESTS=OFF.")
 endif()
 
+if(KLEIDIAI_ENABLE_TEST_LTO)
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT KLEIDIAI_TEST_IPO_SUPPORTED OUTPUT KLEIDIAI_TEST_IPO_ERROR LANGUAGES CXX)
+    if(NOT KLEIDIAI_TEST_IPO_SUPPORTED)
+        message(FATAL_ERROR "KLEIDIAI_ENABLE_TEST_LTO requires C++ IPO support: ${KLEIDIAI_TEST_IPO_ERROR}")
+    endif()
+endif()
+
 include(FetchGTest)
 enable_testing()
 include(GoogleTest)
@@ -203,6 +211,8 @@ else()
         PROPERTIES COMPILE_FLAGS "-Wpedantic")
 endif()
 
+set(KLEIDIAI_TEST_TARGETS kleidiai_test)
+
 # Build individual test binaries one per source file
 message(STATUS "Building individual test executables:")
 foreach(KLEIDIAI_TEST_FILE IN LISTS KLEIDIAI_FILES_TESTS)
@@ -215,6 +225,7 @@ foreach(KLEIDIAI_TEST_FILE IN LISTS KLEIDIAI_FILES_TESTS)
         PRIVATE kleidiai_test_framework
         PRIVATE GTest::gtest
     )
+    list(APPEND KLEIDIAI_TEST_TARGETS ${KLEIDIAI_TEST_NAME})
     gtest_discover_tests(${KLEIDIAI_TEST_NAME} DISCOVERY_MODE PRE_TEST)
     message(STATUS " ${KLEIDIAI_TEST_NAME}")
 endforeach()
@@ -229,6 +240,15 @@ target_link_libraries(kleidiai_test
     PRIVATE kleidiai_test_framework
     PRIVATE GTest::gtest
 )
+
+if(KLEIDIAI_ENABLE_TEST_LTO)
+    set_property(TARGET kleidiai_test_framework ${KLEIDIAI_TEST_TARGETS} PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        foreach(KLEIDIAI_TEST_TARGET IN LISTS KLEIDIAI_TEST_TARGETS)
+            target_link_options(${KLEIDIAI_TEST_TARGET} PRIVATE -Wodr)
+        endforeach()
+    endif()
+endif()
 
 # Cross-compiling is a common use case which creates a conflict if DISCOVERY_MODE is set to POST_BUILD (by default)
 # since the host platform does not match the target. Setting the mode to PRE_TEST avoids this conflict.

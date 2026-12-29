@@ -43,8 +43,8 @@ public:
     /// Generate the next random shape.
     ///
     /// @return Random shape.
-    MatMulShape next() {
-        return MatMulShape{m_dist_m(m_rng), m_dist_n(m_rng), m_dist_k(m_rng)};
+    LegacyMatMulShape next() {
+        return LegacyMatMulShape{m_dist_m(m_rng), m_dist_n(m_rng), m_dist_k(m_rng)};
     }
 
     /// Generate a set of unique random shapes.
@@ -52,7 +52,7 @@ public:
     /// @param[in] count Number of unique shapes to generate.
     ///
     /// @return A vector of unique shapes.
-    std::vector<MatMulShape> generate(const std::size_t count) {
+    std::vector<LegacyMatMulShape> generate(const std::size_t count) {
         // Max unique combos in the current grid (safeguard against over-asking)
         const std::size_t m_span = m_m_range.inclusive_count();
         const std::size_t n_span = m_n_range.inclusive_count();
@@ -62,9 +62,9 @@ public:
 
         const std::size_t target = total ? std::min<std::size_t>(count, *total) : count;
 
-        std::vector<MatMulShape> out;
+        std::vector<LegacyMatMulShape> out;
         out.reserve(target);
-        std::unordered_set<MatMulShape, MatMulShape::Hash> seen;
+        std::unordered_set<LegacyMatMulShape, LegacyMatMulShape::Hash> seen;
         seen.reserve(target * 2 + 1);
 
         // First try random sampling with a bounded number of attempts.
@@ -74,7 +74,7 @@ public:
 
         while (out.size() < target && attempts < max_attempts) {
             ++attempts;
-            if (const MatMulShape s = next(); seen.insert(s).second) {
+            if (const LegacyMatMulShape s = next(); seen.insert(s).second) {
                 out.emplace_back(s);
             }
         }
@@ -123,7 +123,7 @@ public:
             const std::size_t m = m_m_range.min + (idx % m_span);
             const std::size_t n = m_n_range.min + ((idx / m_span) % n_span);
             const std::size_t k = m_k_range.min + (idx / mn_span);
-            if (const MatMulShape s{m, n, k}; seen.insert(s).second) {
+            if (const LegacyMatMulShape s{m, n, k}; seen.insert(s).second) {
                 out.emplace_back(s);
                 ++filled;
             }
@@ -152,8 +152,8 @@ private:
     }
 
     void fill_deterministic_scan(
-        std::size_t need, std::unordered_set<MatMulShape, MatMulShape::Hash>& seen,
-        std::vector<MatMulShape>& out) const {
+        std::size_t need, std::unordered_set<LegacyMatMulShape, LegacyMatMulShape::Hash>& seen,
+        std::vector<LegacyMatMulShape>& out) const {
         // Simple row-major scan across the finite ranges (M fastest, then N, then K)
         std::size_t k = m_k_range.min;
         while (k <= m_k_range.max && need > 0) {
@@ -161,7 +161,7 @@ private:
             while (n <= m_n_range.max && need > 0) {
                 std::size_t m = m_m_range.min;
                 while (m <= m_m_range.max && need > 0) {
-                    if (const MatMulShape s{m, n, k}; seen.insert(s).second) {
+                    if (const LegacyMatMulShape s{m, n, k}; seen.insert(s).second) {
                         out.emplace_back(s);
                         --need;
                     }

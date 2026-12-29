@@ -78,6 +78,10 @@
 
 namespace kai::test {
 
+namespace {
+using MatMulShape = LegacyMatMulShape;
+}  // namespace
+
 static constexpr auto capabilities_pack_rhs_output =
     MatMulMethodCapability::PACKED_RHS | MatMulMethodCapability::OUTPUT;
 static constexpr auto capabilities_all = MatMulMethodCapability::PACKED_LHS | MatMulMethodCapability::PACKED_RHS |

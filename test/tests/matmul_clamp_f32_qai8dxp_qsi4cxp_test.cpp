@@ -55,6 +55,11 @@
 #include "test/reference/transpose.hpp"
 
 namespace kai::test {
+
+namespace {
+using MatMulShape = LegacyMatMulShape;
+}  // namespace
+
 /// Matrix multiplication test information.
 
 enum class RhsPackType { NxK, KxN };

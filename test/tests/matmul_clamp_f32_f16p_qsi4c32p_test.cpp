@@ -43,6 +43,11 @@
 #include "test/reference/quantize.hpp"
 
 namespace kai::test {
+
+namespace {
+using MatMulShape = LegacyMatMulShape;
+}  // namespace
+
 using F32F16pQsi4c32pCacheDataId = std::tuple<MatMulShape, DataFormat, DataFormat, size_t>;
 
 struct F32F16pQsi4c32pCacheData {

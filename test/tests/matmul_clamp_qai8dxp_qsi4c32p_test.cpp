@@ -67,6 +67,8 @@ namespace kai::test {
 
 namespace {
 
+using MatMulShape = LegacyMatMulShape;
+
 // LHS QAI8DXP
 using kai_get_lhs_packed_size_func_t = decltype(&kai_get_lhs_packed_size_lhs_quant_pack_qai8dxp_f32);
 using kai_get_lhs_packed_offset_func_t = decltype(&kai_get_lhs_packed_offset_lhs_quant_pack_qai8dxp_f32);

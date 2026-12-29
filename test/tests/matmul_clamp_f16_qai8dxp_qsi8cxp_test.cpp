@@ -44,6 +44,10 @@
 
 namespace kai::test {
 
+namespace {
+using MatMulShape = LegacyMatMulShape;
+}  // namespace
+
 using F16Qai8Qsi8CacheDataId = std::tuple<
     MatMulShape,          //
     DataFormat,           // lhs format

@@ -124,6 +124,9 @@ cmake -DCMAKE_BUILD_TYPE=Release -S . -B build/
 cmake --build ./build
 ```
 
+Test link-time optimization (LTO) is opt-in. Pass `-DKLEIDIAI_ENABLE_TEST_LTO=ON` or `--//test:enable_lto=true`.
+The build fails if the selected toolchain cannot use LTO.
+
 ### Cross-compile to Android™
 
 Cross-compiling for Android systems requires the Android NDK toolset. The downloaded NDK contains the CMake toolchain file necessary for cross-compiling the project and must be provided to CMake with the `-DCMAKE_TOOLCHAIN_FILE` option.

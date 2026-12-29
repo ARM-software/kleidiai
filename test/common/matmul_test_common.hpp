@@ -25,13 +25,13 @@
 
 namespace kai::test {
 /// Matrix multiplication shape.
-struct MatMulShape {
+struct LegacyMatMulShape {
     size_t m;  ///< LHS height.
     size_t n;  ///< RHS width.
     size_t k;  ///< LHS width and RHS height.
 
     struct Hash {
-        size_t operator()(const MatMulShape& shape) const {
+        size_t operator()(const LegacyMatMulShape& shape) const {
             return                                     //
                 (std::hash<size_t>{}(shape.m) << 0) ^  //
                 (std::hash<size_t>{}(shape.n) << 1) ^  //
@@ -40,13 +40,13 @@ struct MatMulShape {
     };
 
 private:
-    friend bool operator==(const MatMulShape& lhs, const MatMulShape& rhs) {
+    friend bool operator==(const LegacyMatMulShape& lhs, const LegacyMatMulShape& rhs) {
         return                 //
             lhs.m == rhs.m &&  //
             lhs.n == rhs.n &&  //
             lhs.k == rhs.k;
     }
-    friend std::ostream& operator<<(std::ostream& os, const MatMulShape& shape);
+    friend std::ostream& operator<<(std::ostream& os, const LegacyMatMulShape& shape);
 };
 
 // NOLINTBEGIN(misc-non-private-member-variables-in-classes)
@@ -534,30 +534,31 @@ enum class BiasMode {
 };
 
 /// Matrix multiplication test information.
-using MatMulClampTestParams = std::tuple<MatMulMethod, MatMulShape, MatrixPortion, BiasMode, std::optional<float>>;
-using MatMulClampTestPortionedParams = std::tuple<size_t, MatMulShape, MatrixPortion, std::optional<float>>;
+using MatMulClampTestParams =
+    std::tuple<MatMulMethod, LegacyMatMulShape, MatrixPortion, BiasMode, std::optional<float>>;
+using MatMulClampTestPortionedParams = std::tuple<size_t, LegacyMatMulShape, MatrixPortion, std::optional<float>>;
 using MatMulClampTestPortionedParamsWithBias =
-    std::tuple<size_t, MatMulShape, MatrixPortion, std::optional<float>, bool>;
+    std::tuple<size_t, LegacyMatMulShape, MatrixPortion, std::optional<float>, bool>;
 using MatMulClampTestPortionedParamsWithBias_WithBL =
-    std::tuple<size_t, MatMulShape, size_t, MatrixPortion, std::optional<float>, bool>;
+    std::tuple<size_t, LegacyMatMulShape, size_t, MatrixPortion, std::optional<float>, bool>;
 
 /// Prints the test information.
 void PrintTo(const MatMulClampTestParams& param, std::ostream* os);
-void PrintTo(const MatMulShape& shape, std::ostream* os);
+void PrintTo(const LegacyMatMulShape& shape, std::ostream* os);
 void PrintTo(const MatrixPortion& portion, std::ostream* os);
 void PrintTo(const BiasMode& bias_mode, std::ostream* os);
 void PrintToClamp(const std::optional<float>& clamp_keep_ratio, std::ostream* os);
 
 /// Generate test information
 std::string test_description(
-    const std::string_view& name, const MatMulShape& shape, const MatrixPortion& portion, bool bias,
+    const std::string_view& name, const LegacyMatMulShape& shape, const MatrixPortion& portion, bool bias,
     std::optional<float> clamp_keep_ratio);
 
 }  // namespace kai::test
 
 template <>
-struct std::hash<kai::test::MatMulShape> {
-    size_t operator()(const kai::test::MatMulShape& ms) const {
-        return kai::test::MatMulShape::Hash{}(ms);
+struct std::hash<kai::test::LegacyMatMulShape> {
+    size_t operator()(const kai::test::LegacyMatMulShape& ms) const {
+        return kai::test::LegacyMatMulShape::Hash{}(ms);
     }
 };

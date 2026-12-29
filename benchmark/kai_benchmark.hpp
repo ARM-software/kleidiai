@@ -7,6 +7,7 @@
 #pragma once
 
 #include "benchmark/framework.hpp"
+#include "test/common/matmul_test_common.hpp"
 
 #if KAI_SEMIHOSTED
 #include "benchmark/pmu_cycle_counter.hpp"
@@ -16,6 +17,8 @@
 #endif
 
 namespace kai::benchmark {
+
+using MatMulShape = test::LegacyMatMulShape;
 
 // Toggle backing implementation based on compile time option
 #if KAI_SEMIHOSTED

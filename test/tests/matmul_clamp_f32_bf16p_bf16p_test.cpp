@@ -55,6 +55,8 @@ namespace kai::test {
 /// List of supported matrix multiplication methods.
 namespace {
 
+using MatMulShape = LegacyMatMulShape;
+
 static const std::array<MatMulMethod, 6>& get_gemm_methods() {
     static std::array<MatMulMethod, 6> gemm_methods{};
     gemm_methods[0].name = "matmul_nt_nt_f32_bf16p2vlx2_bf16p2vlx2_2vlx2vl_sme2_mopa";

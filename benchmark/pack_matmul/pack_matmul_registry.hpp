@@ -8,10 +8,9 @@
 
 #include <cstddef>
 
-#include "test/common/matmul_test_common.hpp"
+#include "benchmark/kai_benchmark.hpp"
 
 namespace kai::benchmark {
-using test::MatMulShape;
 
 /// Configures the statically registered LHS packing and matrix multiplication micro-kernel benchmarks.
 ///

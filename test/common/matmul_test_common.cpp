@@ -10,7 +10,7 @@
 
 namespace kai::test {
 
-std::ostream& operator<<(std::ostream& os, const MatMulShape& shape) {
+std::ostream& operator<<(std::ostream& os, const LegacyMatMulShape& shape) {
     return os << "[m=" << shape.m << ", n=" << shape.n << ", k=" << shape.k << "]";
 }
 
@@ -29,7 +29,7 @@ void PrintTo(const MatMulClampTestParams& param, std::ostream* os) {
     PrintToClamp(clamp_keep_ratio, os);
 }
 
-void PrintTo(const MatMulShape& shape, std::ostream* os) {
+void PrintTo(const LegacyMatMulShape& shape, std::ostream* os) {
     *os << "M_" << shape.m << "__N_" << shape.n << "__K_" << shape.k;
 }
 
@@ -54,7 +54,7 @@ void PrintToClamp(const std::optional<float>& clamp_keep_ratio, std::ostream* os
 }
 
 std::string test_description(
-    const std::string_view& name, const MatMulShape& shape, const MatrixPortion& portion, bool bias,
+    const std::string_view& name, const LegacyMatMulShape& shape, const MatrixPortion& portion, bool bias,
     std::optional<float> clamp_keep_ratio) {
     std::ostringstream os;
 

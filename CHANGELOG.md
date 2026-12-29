@@ -18,6 +18,8 @@ KleidiAI follows the [Semantic Versioning](https://semver.org/) specification fo
   - Add hard-coded sanity tests for NextGen reference matmul with FP32, FP16, INT8, and mixed signed/unsigned INT4 inputs.
 - Fixes:
   - Remove obsolete GCC diagnostic pragmas and correct assembly section alignment.
+- Optimizations:
+  - Add opt-in link-time optimization for tests.
 - Documentation
   - Contribution policy updates to specify requirements for contribution.
 

@@ -45,6 +45,11 @@
 #include "test/reference/quantize.hpp"
 
 namespace kai::test {
+
+namespace {
+using MatMulShape = LegacyMatMulShape;
+}  // namespace
+
 // Interface for the LHS and RHS packed size and packing micro-kernels
 using kai_get_lhs_packed_size_func_t = decltype(&kai_get_lhs_packed_size_lhs_quant_pack_qsi8d32pscalef32_f32_neon);
 using kai_get_rhs_packed_size_func_t =
