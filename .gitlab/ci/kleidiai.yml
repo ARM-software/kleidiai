@@ -301,6 +301,7 @@ pre-commit-hooks:
         - $PRE_COMMIT_HOME
       policy: $CACHE_POLICY
   script:
+    - pre-commit run signed-off-checker --hook-stage pre-push --all-files
     - PRE_COMMIT_HOME=$PRE_COMMIT_HOME pre-commit run --all-files
 
 # Purpose: Validate MR metadata used as the squash/merge commit message.
